@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patron: launch a coin for your local spot</title>
+<meta name="description" content="Paste a Google Maps link to any local shop. Patron launches its pump.fun coin and sends the shop 80% of creator fees.">
+<meta name="theme-color" content="#0f3b2e">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/lenis.css">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="wordmark" href="./" aria-label="Patron home">Patron</a>
+    <nav class="nav" aria-label="Main">
+      <a href="#board">Board</a>
+      <a href="#how">How it works</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="head-end">
+      <span class="preview-pill" title="Shops, prices and fees on this site are simulated. Nothing is live yet.">Preview</span>
+      <a class="btn btn-quiet" href="claim.html"><span>Claim<span class="long"> your shop</span></span></a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- HERO: the product itself -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <h1 id="hero-title" class="sign">Your local spot gets paid every trade.</h1>
+      <p class="lede">Paste a Google Maps link. The shop gets 80% of the fees.</p>
+
+      <form class="paste" id="paste" autocomplete="off" novalidate>
+        <label class="sr" for="maps-url">Google Maps link to a local business</label>
+        <span class="paste-ic"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-map-pin"></use></svg></span>
+        <input id="maps-url" name="url" type="text" inputmode="url" spellcheck="false" placeholder="Paste a Google Maps link">
+        <button class="btn btn-ink" type="submit">Preview coin</button>
+      </form>
+      <p class="paste-msg" id="paste-msg" role="status" aria-live="polite"></p>
+
+      <div class="samples" aria-label="Try a sample link">
+        <span>Try</span>
+        <!-- filled by js -->
+      </div>
+    </div>
+
+    <div class="hero-stage" aria-live="polite">
+      <article class="shop-card" id="shop-card">
+        <div class="map" id="map">
+          <div class="map-pin" aria-hidden="true"><svg viewBox="0 0 40 52" width="40" height="52"><path d="M20 1C9.5 1 1 9.3 1 19.6 1 33 20 51 20 51s19-18 19-31.4C39 9.3 30.5 1 20 1z" fill="var(--fascia)" stroke="var(--gold)" stroke-width="2"/><circle cx="20" cy="19.5" r="6.5" fill="var(--gold)"/></svg></div>
+                    <a class="map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+        </div>
+        <div class="shop-body">
+          <div class="shop-badge" id="shop-badge"></div>
+          <div class="shop-text">
+            <h2 class="shop-name" id="shop-name">Rosa’s Tacos</h2>
+            <p class="shop-addr"><span class="shop-kind" id="shop-kind">Taco truck</span><span id="shop-addr">E 6th St, Austin, TX</span></p>
+          </div>
+          <button class="btn btn-gold launch-btn" type="button" data-stub="dlg-launch" id="launch-btn">Launch this coin</button>
+        </div>
+        <div class="slot" aria-hidden="true"></div>
+      </article>
+      <div class="receipt-well">
+        <div class="receipt" id="receipt" aria-label="Launch preview receipt"></div>
+      </div>
+    </div>
+  </div>
+  <div class="feed" aria-label="Recent fees paid to shops">
+    <div class="feed-track" id="feed-track"></div>
+  </div>
+</section>
+
+<!-- BOARD -->
+<section class="board" id="board" aria-labelledby="board-title">
+  <div class="wrap">
+    <div class="board-top">
+      <div>
+        <h2 id="board-title" class="h2">Shops with coins</h2>
+        <p class="board-sub">Every trade pays the shop. Fees wait for owners who haven’t claimed yet.</p>
+      </div>
+      <div class="paid-total">
+        <span>Paid to shops</span>
+        <strong id="paid-total">$0.00</strong>
+      </div>
+    </div>
+
+    <div class="ledger">
+      <div class="ledger-bar">
+        <div class="tabs" role="group" aria-label="Sort shops">
+          <button type="button" aria-pressed="true" data-sort="fees">Top fees</button>
+          <button type="button" aria-pressed="false" data-sort="mcap">Market cap</button>
+          <button type="button" aria-pressed="false" data-sort="unclaimed">Unclaimed</button>
+        </div>
+        <p class="last-trade" id="last-trade" aria-live="off"></p>
+      </div>
+      <table class="shops">
+        <thead>
+          <tr><th scope="col">Shop</th><th scope="col" class="c-coin">Coin</th><th scope="col" class="num">Market cap</th><th scope="col" class="num">Fees to shop</th><th scope="col" class="num c-age">Launched</th><th scope="col" class="c-status">Owner</th></tr>
+        </thead>
+        <tbody id="shop-rows"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how" id="how" aria-labelledby="how-title">
+  <div class="wrap">
+    <h2 id="how-title" class="h2">Three steps, one split</h2>
+    <ol class="steps">
+      <li class="step">
+        <span class="step-n">1</span>
+        <h3>Paste the shop</h3>
+        <p>Any Google Maps listing: a barber, a taco truck, a gym.</p>
+        <div class="step-art linkpill"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-map-pin"></use></svg><span>google.com/maps/place/<b>Fade+Room+Barbers</b></span></div>
+      </li>
+      <li class="step">
+        <span class="step-n">2</span>
+        <h3>The coin launches</h3>
+        <p>On pump.fun, named after the shop. Every trade pays a creator fee.</p>
+        <div class="step-art coinline" id="step-coin"></div>
+      </li>
+      <li class="step">
+        <span class="step-n">3</span>
+        <h3>The owner claims</h3>
+        <p>They sign in with Google and prove the listing is theirs.</p>
+        <div class="step-art claimline"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-badge-check"></use></svg><span>Verified owner on Google Business Profile</span></div>
+      </li>
+    </ol>
+
+    <div class="split" aria-label="Creator fee split">
+      <div class="split-bar">
+        <div class="split-shop"><strong>80%</strong><span>to the shop</span></div>
+        <div class="split-patron"><strong>20%</strong><span>buys back $PATRON</span></div>
+      </div>
+      <div class="ca">
+        <span class="ca-label">$PATRON contract</span>
+        <code class="ca-val">Coming soon</code>
+        <button class="ca-copy" type="button" disabled aria-label="Copy contract address (not available yet)"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-copy"></use></svg></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="faq" id="faq" aria-labelledby="faq-title">
+  <div class="wrap faq-grid">
+    <h2 id="faq-title" class="h2">Questions</h2>
+    <div class="qa">
+      <details open>
+        <summary>Are payouts live?<span><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-chevron-down"></use></svg></span></summary>
+        <p>Not yet. This is a preview: the board is simulated, no coins have launched and no fees have been paid. We’ll say so plainly the day that changes.</p>
+      </details>
+      <details>
+        <summary>Does the shop have to sign up first?<span><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-chevron-down"></use></svg></span></summary>
+        <p>No. Anyone can launch a coin for a listing. The shop’s 80% builds up in escrow until the owner claims it.</p>
+      </details>
+      <details>
+        <summary>How does an owner prove it’s their shop?<span><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-chevron-down"></use></svg></span></summary>
+        <p>They sign in with Google. We check Google Business Profile to confirm their account is an owner or manager of that exact listing.</p>
+      </details>
+      <details>
+        <summary>Can two coins exist for one shop?<span><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-chevron-down"></use></svg></span></summary>
+        <p>No. One coin per Google listing. The first launch wins and later links point to it.</p>
+      </details>
+      <details>
+        <summary>What if the owner doesn’t want it?<span><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-chevron-down"></use></svg></span></summary>
+        <p>A coin can’t be deleted from the chain, but we can hide it from Patron and the owner can send their share to a cause of their choice instead.</p>
+      </details>
+      <details>
+        <summary>Is this an investment?<span><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-chevron-down"></use></svg></span></summary>
+        <p>No. Coins named after shops are a way to tip places you love. Prices can go to zero. Only use money you’re fine losing.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap foot-row">
+    <a class="wordmark wordmark-sm" href="./">Patron</a>
+    <nav aria-label="Footer">
+      <a href="#board">Board</a>
+      <a href="#how">How it works</a>
+      <a href="claim.html">Claim your shop</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <p class="foot-note">Preview build. No coins launched, no payouts live. Shops on the board are made up. Map data and tiles © OpenStreetMap contributors.</p>
+  </div>
+</footer>
+
+<dialog class="stub" id="dlg-launch" aria-labelledby="dlg-launch-t">
+  <form method="dialog">
+    <h2 id="dlg-launch-t">Launching opens soon</h2>
+    <p>This preview doesn’t create coins. When it’s live, this button will:</p>
+    <ol>
+      <li>Create the coin on pump.fun, signed by your wallet.</li>
+      <li>Point its creator fees at the Patron fee vault.</li>
+      <li>Hold the shop’s 80% in escrow until the owner claims.</li>
+    </ol>
+    <button class="btn btn-gold" value="ok">Got it</button>
+  </form>
+</dialog>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/SplitText.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script src="js/common.js"></script>
+<script src="js/home.js"></script>
+</body>
+</html>

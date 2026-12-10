@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claim your shop’s fees | Patron</title>
+<meta name="description" content="Own a local business with a Patron coin? Prove the Google listing is yours and collect 80% of its creator fees.">
+<meta name="theme-color" content="#0f3b2e">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="page-claim">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="wordmark" href="./" aria-label="Patron home">Patron</a>
+    <nav class="nav" aria-label="Main">
+      <a href="./#board">Board</a>
+      <a href="./#how">How it works</a>
+      <a href="./#faq">FAQ</a>
+    </nav>
+    <div class="head-end">
+      <span class="preview-pill" title="Shops, prices and fees on this site are simulated. Nothing is live yet.">Preview</span>
+      <a class="btn btn-quiet" href="./"><span>Launch<span class="long"> a coin</span></span></a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="claim">
+  <div class="wrap claim-grid">
+    <section class="claim-copy" aria-labelledby="claim-title">
+      <h1 id="claim-title" class="sign sign-md"><span class="sign-line">Is this your shop? Claim your fees.</span></h1>
+      <p class="lede">Prove the Google listing is yours. The 80% comes to you.</p>
+
+      <form class="paste" id="find" autocomplete="off" novalidate>
+        <label class="sr" for="find-url">Your shop’s Google Maps link</label>
+        <span class="paste-ic"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-search"></use></svg></span>
+        <input id="find-url" type="text" inputmode="url" spellcheck="false" placeholder="Paste your shop's Google Maps link">
+        <button class="btn btn-ink" type="submit">Find my shop</button>
+      </form>
+      <p class="paste-msg" id="find-msg" role="status" aria-live="polite"></p>
+
+      <h2 class="waiting-h">Waiting for their owners</h2>
+      <ul class="waiting" id="waiting"></ul>
+    </section>
+
+    <section class="claim-panel" aria-labelledby="panel-title">
+      <div class="cp-shop" id="cp-shop"></div>
+      <h2 id="panel-title" class="sr">Claim steps</h2>
+      <ol class="cp-steps" id="cp-steps">
+        <li class="cp-step" data-step="1">
+          <div class="cp-n">1</div>
+          <div class="cp-body">
+            <h3>Sign in with Google</h3>
+            <p>Use the Google account that manages your Business Profile.</p>
+            <button class="btn btn-google" type="button" id="btn-google"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-log-in"></use></svg>Continue with Google</button>
+          </div>
+        </li>
+        <li class="cp-step" data-step="2">
+          <div class="cp-n">2</div>
+          <div class="cp-body">
+            <h3>We check the listing</h3>
+            <p>Your account must be an owner or manager of this exact place.</p>
+            <p class="cp-ok" hidden><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-badge-check"></use></svg><span id="cp-ok-text">Owner verified</span></p>
+          </div>
+        </li>
+        <li class="cp-step" data-step="3">
+          <div class="cp-n">3</div>
+          <div class="cp-body">
+            <h3>Choose where fees go</h3>
+            <p>A Solana wallet you control. You can change it later.</p>
+            <form class="cp-wallet" id="cp-wallet" novalidate>
+              <label class="sr" for="wallet">Solana wallet address</label>
+              <input id="wallet" type="text" spellcheck="false" autocomplete="off" placeholder="Solana wallet address">
+              <button class="btn btn-gold" type="submit" id="btn-claim" disabled>Claim fees</button>
+            </form>
+            <p class="cp-hint" id="cp-hint">Addresses are 32 to 44 letters and numbers.</p>
+          </div>
+        </li>
+      </ol>
+      <div class="cp-done" id="cp-done" hidden>
+        <div class="receipt-well receipt-well-wide"><div class="receipt" id="claim-receipt"></div></div>
+        <button class="btn btn-quiet-ink" type="button" id="btn-reset">Start over</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap foot-row">
+    <a class="wordmark wordmark-sm" href="./">Patron</a>
+    <nav aria-label="Footer">
+      <a href="./#board">Board</a>
+      <a href="./#how">How it works</a>
+      <a href="./">Launch a coin</a>
+      <a href="./#faq">FAQ</a>
+    </nav>
+    <p class="foot-note">Preview build. Google sign-in isn’t connected and nothing is paid out. Shops listed here are made up.</p>
+  </div>
+</footer>
+
+<dialog class="stub" id="dlg-google" aria-labelledby="dlg-google-t">
+  <form method="dialog">
+    <h2 id="dlg-google-t">Google sign-in isn’t connected yet</h2>
+    <p>In the live version this opens Google’s own sign-in, asking to read which Business Profiles you manage. We never see your password.</p>
+    <p>For now you can walk through the rest with a pretend verified owner.</p>
+    <div class="stub-actions">
+      <button class="btn btn-gold" value="simulate" id="btn-simulate">Continue as a test owner</button>
+      <button class="btn btn-quiet-ink" value="cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="js/common.js"></script>
+<script src="js/claim.js"></script>
+</body>
+</html>
