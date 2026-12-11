@@ -153,11 +153,18 @@
     rT = setTimeout(() => { if (current && current.lat != null) P.drawMap(card.map, current.lat, current.lng); }, 150);
   });
 
-  // ---------- split: the bar fills to its share as it enters (explains 80/20) ----------
-  if (hasGsap && window.ScrollTrigger) {
-    const mobile = matchMedia('(max-width: 720px)').matches;
-    gsap.from('.split-shop', { [mobile ? 'scaleY' : 'scaleX']: 0.06, transformOrigin: mobile ? 'top' : 'left', ease: 'power3.out', duration: 1.1, scrollTrigger: { trigger: '.split', start: 'top 80%', once: true } });
-    gsap.from('.split-patron', { autoAlpha: 0, x: mobile ? 0 : 24, y: mobile ? 24 : 0, duration: 0.6, ease: 'power2.out', delay: 0.5, scrollTrigger: { trigger: '.split', start: 'top 80%', once: true } });
+  // ---------- split: scrolling breaks the coin; 80% drops into the till, 20% into the jar ----------
+  const SM = window.PatronStills && window.PatronStills.split;
+  if (hasGsap && window.ScrollTrigger && SM && !reduce) {
+    const w80 = $('.sp-w80'), w20 = $('.sp-w20');
+    gsap.set(w80, { transformOrigin: `${SM.w80[0]}% ${SM.w80[1]}%` });
+    gsap.set(w20, { transformOrigin: `${SM.w20[0]}% ${SM.w20[1]}%` });
+    const tl = gsap.timeline({ scrollTrigger: { trigger: '#split-stage', start: 'top 75%', end: 'center 35%', scrub: 0.6 } });
+    const k = 0.36; // drift a third of the way toward the till and the jar
+    tl.to(w80, { xPercent: -2, yPercent: 1, rotation: -6, duration: 0.3, ease: 'power1.out' }, 0)
+      .to(w20, { xPercent: 3, yPercent: -2, rotation: 12, duration: 0.3, ease: 'power1.out' }, 0)
+      .to(w80, { xPercent: (SM.tillSlot[0] - SM.w80[0]) * k, yPercent: (SM.tillSlot[1] - SM.w80[1]) * k, scale: 0.86, rotation: -16, duration: 0.7, ease: 'power1.inOut' }, 0.3)
+      .to(w20, { xPercent: (SM.jarMouth[0] - SM.w20[0]) * k, yPercent: (SM.jarMouth[1] - SM.w20[1]) * k, scale: 0.9, rotation: 24, duration: 0.7, ease: 'power1.inOut' }, 0.3);
   }
 
   // ---------- board (simulated, under the Preview badge) ----------
@@ -187,6 +194,16 @@
   const renderRows = () => { rows.innerHTML = sorted().map(rowHTML).join(''); };
   const renderTotal = () => { $('#paid-total').textContent = P.usd(shops.reduce((t, s) => t + s.fees, 0)); };
   renderRows(); renderTotal();
+  // the street above the ledger: a fee tag over each of the top five shops
+  const ST = window.PatronStills && window.PatronStills.street;
+  const streetT = ['ROSAS', 'FADE', 'NONNA', 'IRON', 'KETTLE'];
+  const tagsEl = $('#street-tags');
+  if (ST && tagsEl) {
+    tagsEl.innerHTML = streetT.map((t, i) => {
+      const s = shops.find((x) => x.ticker === t);
+      return `<span class="st-tag" data-t="${t}" style="left:${ST.tops[i][0]}%;top:${ST.tops[i][1]}%">${P.badgeSVG(s.name, 28)}<span>${P.usd(s.fees)}</span></span>`;
+    }).join('');
+  }
   document.querySelectorAll('.tabs button').forEach((t) => {
     t.addEventListener('click', () => {
       document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-pressed', String(x === t)));
@@ -212,6 +229,8 @@
       tr.classList.add('hit');
       requestAnimationFrame(() => requestAnimationFrame(() => tr.classList.remove('hit')));
     }
+    const tag = tagsEl && tagsEl.querySelector(`[data-t="${s.ticker}"]`);
+    if (tag) { tag.lastElementChild.textContent = P.usd(s.fees); tag.classList.remove('bump'); void tag.offsetWidth; tag.classList.add('bump'); }
     last.innerHTML = `${P.icon('receipt')}<span><b>${P.esc(s.name)}</b> just earned <em>${P.usd(fee)}</em></span>`;
     renderTotal();
   }

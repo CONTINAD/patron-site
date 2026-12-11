@@ -40,6 +40,7 @@
 <main id="main">
 
 <section class="hero" aria-labelledby="hero-title">
+  <canvas class="hero-bg" id="stage-bg" aria-hidden="true"></canvas>
   <canvas class="hero-canvas" id="stage" aria-label="A toy corner shop with a Patron sign. A gold coin drops into the slot on its roof." role="img"></canvas>
   <div class="hero-top wrap">
     <h1 id="hero-title" class="display">Every trade tips the shop.</h1>
@@ -68,7 +69,7 @@
     <div class="preview-stage">
       <article class="shop-card" id="shop-card">
         <div class="map" id="map">
-          <div class="map-pin" aria-hidden="true"><svg viewBox="0 0 40 52" width="40" height="52"><path d="M20 1C9.5 1 1 9.3 1 19.6 1 33 20 51 20 51s19-18 19-31.4C39 9.3 30.5 1 20 1z" fill="var(--awning)" stroke="var(--paper)" stroke-width="2.5"/><circle cx="20" cy="19.5" r="6.5" fill="var(--paper)"/></svg></div>
+          <div class="map-pin" aria-hidden="true"><img src="assets/3d/pin.webp" width="78" height="76" alt=""></div>
           <a class="map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
         </div>
         <div class="shop-body">
@@ -92,9 +93,14 @@
 <section class="sec sec-split" id="split" aria-labelledby="split-title">
   <div class="wrap">
     <h2 id="split-title" class="h2 center">Where every fee goes</h2>
-    <div class="split" aria-label="80 percent of creator fees go to the shop, 20 percent buy back PATRON">
-      <div class="split-shop"><div class="split-label"><strong>80%</strong><span>goes to the shop</span></div></div>
-      <div class="split-patron"><strong>20%</strong><span>buys back $PATRON</span></div>
+    <p class="sec-lede center split-lede">Every trade pays a small creator fee. It splits two ways, every time.</p>
+    <div class="split-stage" id="split-stage" role="img" aria-label="A gold coin splits in two: 80 percent drops into the shop’s till, 20 percent into a jar that buys back PATRON.">
+      <img class="sp" src="assets/3d/split-till.webp" alt="" width="2048" height="1409">
+      <img class="sp" src="assets/3d/split-jar.webp" alt="" width="2048" height="1409">
+      <img class="sp sp-w80" src="assets/3d/split-w80.webp" alt="" width="2048" height="1409">
+      <img class="sp sp-w20" src="assets/3d/split-w20.webp" alt="" width="2048" height="1409">
+      <p class="sp-tag sp-tag-l"><strong>80%</strong><span>goes to the shop’s till</span></p>
+      <p class="sp-tag sp-tag-r"><strong>20%</strong><span>buys back $PATRON</span></p>
     </div>
     <div class="ca">
       <span class="ca-label">$PATRON contract</span>
@@ -115,6 +121,12 @@
       <div class="paid-total">
         <span>Paid to shops</span>
         <strong id="paid-total">$0.00</strong>
+      </div>
+    </div>
+    <div class="street-scroll">
+      <div class="street" id="street">
+        <img src="assets/3d/street.webp" width="3635" height="718" alt="The five top shops on the board: Rosa’s Tacos, Fade Room Barbers, Nonna Pia Pizzeria, Iron Hall Gym and Kettle Black Coffee." loading="lazy">
+        <div class="street-tags" id="street-tags" aria-hidden="true"></div>
       </div>
     </div>
     <div class="ledger">
@@ -139,12 +151,13 @@
 <!-- 4. claim -->
 <section class="sec sec-claim" id="claim" aria-labelledby="claim-title">
   <div class="wrap claim-band">
-    <div>
+    <img class="claim-art" src="assets/3d/claim.webp" width="1790" height="991" alt="Stacks of gold coins and a key, waiting on the counter." loading="lazy">
+    <div class="claim-copy-home">
       <h2 id="claim-title" class="h2">Own one of these shops?</h2>
       <p class="sec-lede">Sign in with the Google account on your Business Profile. Your 80% is waiting.</p>
+      <ul class="waiting" id="waiting-teaser"></ul>
       <a class="btn btn-gold btn-lg" href="claim.html">Claim your fees</a>
     </div>
-    <ul class="waiting" id="waiting-teaser"></ul>
   </div>
 </section>
 
@@ -214,20 +227,25 @@
 <script src="vendor/ScrollTrigger.min.js"></script>
 <script src="vendor/lenis.min.js"></script>
 <script src="js/common.js"></script>
+<script src="js/stills-meta.js"></script>
 <script src="js/home.js"></script>
 <script type="module">
-  import { mountDiorama } from './js/diorama.js?v=13';
+  import { mountDiorama } from './js/diorama.js?v=24';
   const canvas = document.getElementById('stage');
   const tip = document.getElementById('tip');
   await document.fonts.load('800 100px "Bricolage Grotesque"').catch(() => {});
   try {
     const d = mountDiorama(canvas, {
-      // push the shop below the headline: more on tall screens
-      shift: (w, h) => (w / h < 0.9 ? 0.01 : 0.06),
+      bgCanvas: document.getElementById('stage-bg'),
+      // the band between the headline and the subline, in hero pixels (offsets ignore entrance transforms)
+      band: () => {
+        const top = document.querySelector('.hero-top'), h1 = top.querySelector('.display'), bot = document.querySelector('.hero-bottom');
+        return { top: top.offsetTop + h1.offsetTop + h1.offsetHeight, bottom: bot.offsetTop };
+      },
       onLand: (p) => {
         const r = canvas.getBoundingClientRect();
         tip.style.left = ((p.x + 1) / 2 * r.width + Math.min(150, r.width * 0.2)) + 'px';
-        tip.style.top = ((1 - p.y) / 2 * r.height) + 'px';
+        tip.style.top = ((1 - p.y) / 2 * r.height + Math.min(90, r.height * 0.09)) + 'px';
         tip.textContent = '+$' + (0.18 + Math.random() * 1.6).toFixed(2) + ' to the shop';
         tip.classList.remove('is-on'); void tip.offsetWidth; tip.classList.add('is-on');
       },
