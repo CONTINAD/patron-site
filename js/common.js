@@ -42,6 +42,7 @@
   // ---------- preview board data (made up, shown under the Preview badge) ----------
   const SHOPS = [
     { name: "Rosa’s Tacos", ticker: 'ROSAS', kind: 'Taco truck', city: 'Austin', lat: 30.2626, lng: -97.7262, mcap: 412800, fees: 3184.22, claimed: true, age: '6d' },
+    { name: 'Sunny Side Diner', ticker: 'SUNNY', kind: 'Diner', city: 'Nashville', lat: 36.1627, lng: -86.7816, mcap: 352600, fees: 2471.5, claimed: false, age: '5d' },
     { name: 'Fade Room Barbers', ticker: 'FADE', kind: 'Barber', city: 'Leeds', lat: 53.7997, lng: -1.5492, mcap: 268100, fees: 1902.4, claimed: true, age: '4d' },
     { name: 'Nonna Pia Pizzeria', ticker: 'NONNA', kind: 'Pizzeria', city: 'Brooklyn', lat: 40.6782, lng: -73.9442, mcap: 198450, fees: 1411.07, claimed: false, age: '3d' },
     { name: 'Iron Hall Gym', ticker: 'IRON', kind: 'Gym', city: 'Melbourne', lat: -37.7986, lng: 144.9784, mcap: 156900, fees: 1088.6, claimed: false, age: '5d' },
@@ -55,7 +56,7 @@
     { name: 'Mango Nail Bar', ticker: 'MANGO', kind: 'Nail salon', city: 'Lisbon', lat: 38.7139, lng: -9.1394, mcap: 9800, fees: 33.4, claimed: false, age: '1h' },
   ];
 
-  const KIND_ICON = { 'Taco truck': 'utensils', Barber: 'scissors', Pizzeria: 'pizza', Gym: 'dumbbell', 'Café': 'coffee', Bakery: 'croissant', Restaurant: 'utensils', 'Bike repair': 'wrench', Florist: 'flower-2', Bookshop: 'book-open' };
+  const KIND_ICON = { 'Taco truck': 'utensils', Barber: 'scissors', Pizzeria: 'pizza', Gym: 'dumbbell', 'Café': 'coffee', Bakery: 'croissant', Restaurant: 'utensils', 'Bike repair': 'wrench', Florist: 'flower-2', Bookshop: 'book-open', Laundromat: 'shirt', 'Nail salon': 'sparkles', Diner: 'utensils' };
 
   // Sample links for the hero (real Google Maps URL format, made-up shops).
   const SAMPLES = [

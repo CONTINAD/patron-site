@@ -141,12 +141,6 @@
         <strong id="paid-total">$0.00</strong>
       </div>
     </div>
-    <div class="street-scroll">
-      <div class="street" id="street">
-        <img src="assets/3d/street.webp" width="3635" height="718" alt="The five top shops on the board: Rosa’s Tacos, Fade Room Barbers, Nonna Pia Pizzeria, Iron Hall Gym and Kettle Black Coffee." loading="lazy">
-        <div class="street-tags" id="street-tags" aria-hidden="true"></div>
-      </div>
-    </div>
     <div class="ledger">
       <div class="ledger-bar">
         <div class="tabs" role="group" aria-label="Sort shops">
@@ -162,6 +156,7 @@
         </thead>
         <tbody id="shop-rows"></tbody>
       </table>
+      <button type="button" class="more-btn" id="more-shops" aria-expanded="false">Show all shops</button>
     </div>
   </div>
 </section>
@@ -173,7 +168,7 @@
     <p class="sec-lede">An example. Rosa’s Tacos is made up, and payouts aren’t live yet.</p>
     <ol class="story">
       <li>
-        <img src="assets/3d/shop-rosas.webp" width="962" height="980" alt="" loading="lazy">
+        <img src="assets/3d/shop-rosas.webp" width="1069" height="1081" alt="" loading="lazy">
         <span class="story-day">Day 1</span>
         <h3>A regular pastes Rosa’s Maps link.</h3>
         <p>$ROSAS launches on pump.fun. Rosa hasn’t heard of Patron yet.</p>
@@ -185,7 +180,7 @@
         <p>Her 80% waits in escrow. By day six it’s <b>$3,184</b>.</p>
       </li>
       <li>
-        <img src="assets/3d/key.webp" width="699" height="267" alt="" loading="lazy">
+        <img src="assets/3d/key.webp" width="890" height="377" alt="" loading="lazy">
         <span class="story-day">Day 6</span>
         <h3>Rosa claims it.</h3>
         <p>She signs in with Google and picks a wallet.</p>
@@ -276,7 +271,7 @@
 <script src="js/stills-meta.js"></script>
 <script src="js/home.js"></script>
 <script type="module">
-  import { mountDiorama, mountMiniShop } from './js/diorama.js?v=42';
+  import { mountDiorama, mountMiniShop } from './js/diorama.js?v=50';
   const canvas = document.getElementById('stage');
   const tip = document.getElementById('tip');
   await document.fonts.load('800 100px "Bricolage Grotesque"').catch(() => {});

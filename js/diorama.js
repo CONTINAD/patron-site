@@ -28,6 +28,7 @@ export const PALETTES = {
   dogear: { wall: '#f4efe4', trim: '#283e63', awnA: '#d9a23b', awnB: '#fff6ea', text: '#fff6ea' },
   suds: { wall: '#eaf4fb', trim: '#3a83b8', awnA: '#7cc3e8', awnB: '#fff6ea', text: '#fff6ea' },
   mango: { wall: '#fff0e2', trim: '#d0613a', awnA: '#f39a4a', awnB: '#fde3d0', text: '#fff6ea' },
+  sunny: { wall: '#fff6e4', trim: '#1f3a5c', awnA: '#f2bb3f', awnB: '#fff6ea', text: '#fff6ea' },
 };
 
 // ---------- renderer, light, materials ----------
@@ -205,10 +206,11 @@ export function makeCloud(kit, s = 1) {
   return g;
 }
 
-export const SIGNS = { patron: 'PATRON', rosas: 'ROSA’S', fade: 'FADE ROOM', nonna: 'NONNA PIA', iron: 'IRON HALL', kettle: 'KETTLE', owl: 'LITTLE OWL', pho: 'PHO CORNER', spoke: 'LUCKY SPOKE', bloom: 'BLOOM', dogear: 'DOG EAR', suds: 'SUDS', mango: 'MANGO' };
+export const SIGNS = { patron: 'PATRON', rosas: 'ROSA’S', fade: 'FADE ROOM', nonna: 'NONNA PIA', iron: 'IRON HALL', kettle: 'KETTLE', owl: 'LITTLE OWL', pho: 'PHO CORNER', spoke: 'LUCKY SPOKE', bloom: 'BLOOM', dogear: 'DOG EAR', suds: 'SUDS', mango: 'MANGO', sunny: 'SUNNY SIDE' };
 
 // A pasted shop gets colours from what it is, and a sign painted from its name.
 const KIND_PALETTE = [
+  [/diner|breakfast|pancake|waffle/i, 'sunny'],
   [/taco|mexic|burrito|taqu/i, 'rosas'], [/barber|hair|salon/i, 'fade'], [/pizz|italia|trattoria/i, 'nonna'],
   [/gym|fitness|boxing|yoga|climb/i, 'iron'], [/caf|coffee|espresso|tea/i, 'kettle'], [/bak|patisserie|donut|cake/i, 'owl'],
   [/pho|noodle|ramen|viet|thai|chinese|sushi|restaurant|deli|diner/i, 'pho'], [/bike|cycle|repair|hardware/i, 'spoke'],
@@ -266,7 +268,8 @@ export function mountMiniShop(canvas) {
     show({ name, kind }) {
       if (cur) { holder.remove(cur); dispose(cur); }
       const p = paletteFor(name, kind);
-      const b = buildShop(kit, { palette: p, text: signFor(name), bulbs: true, w: 3.3 });
+      const form = formFor(name, kind);
+      const b = buildPlace(kit, { palette: p, form, text: signFor(name),  bulbs: true, w: form === 'diner' ? 3.9 : 3.3 });
       cur = b.group; holder.add(cur);
       t = reduce ? 1 : 0;
       cur.scale.setScalar(reduce ? 1 : 0.001);
@@ -345,11 +348,11 @@ export function mountDiorama(canvas, opts = {}) {
     s2.fog = new THREE.Fog('#dfeaf6', 18, 52);
     const street = new THREE.Group(); street.scale.setScalar(0.72); street.position.set(0, -0.9, -6); s2.add(street);
     const walk = rbox(48, 0.3, 3.4, 0.14, m(C.slab, { roughness: 0.6, clearcoat: 0.35 }), false); walk.position.set(0, 0.15, -9); street.add(walk);
-    const row = ['owl', 'iron', 'rosas', 'fade', 'kettle', 'nonna', 'pho', 'fade', 'rosas'];
+    const row = ['owl', 'iron', 'rosas', 'fade', 'kettle', 'nonna', 'pho', 'sunny', 'bloom'];
     const xs = [-18.4, -14, -9.4, -4.8, 0, 4.7, 9.2, 13.8, 18.4];
     const ups = [0.9, 0, 1.3, 0, 1.1, 0.8, 0, 1.2, 0];
     row.forEach((p, i) => {
-      const b = buildShop(kit, { palette: p, text: SIGNS[p], upper: ups[i], w: 3.4 + (i % 3) * 0.3 });
+      const b = buildPlace(kit, { palette: p, text: SIGNS[p], upper: ups[i], w: p === 'sunny' ? 3.9 : 3.4 + (i % 3) * 0.3 });
       b.group.position.set(xs[i], 0.3, -9.4 - (i % 2) * 0.3);
       b.group.traverse((o) => { o.castShadow = false; o.receiveShadow = false; });
       street.add(b.group);
@@ -593,7 +596,8 @@ function labelTexture(text, bg, fg) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 96;
   const g = c.getContext('2d');
   g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = '800 64px "Bricolage Grotesque", "Arial Black", sans-serif';
+  let fs = 64;
+  do { g.font = `800 ${fs}px "Bricolage Grotesque", "Arial Black", sans-serif`; fs -= 2; } while (g.measureText(text).width > 236 && fs > 16);
   g.fillText(text, 128, 52);
   return canvasTex(c);
 }
@@ -609,4 +613,210 @@ function coinTexture() {
   g.fillText('P', s / 2 + 6, s / 2 + 20);
   g.fillStyle = '#ffe08a'; g.fillText('P', s / 2, s / 2 + 12);
   return canvasTex(c);
+}
+
+// ---------- other kinds of places ----------
+// Same contract as buildShop: sits on y = 0, front toward +z, returns { group, roofTop, W, D, front }.
+
+function signBoard(kit, text, P, w, h = 0.5) {
+  const g = new THREE.Group();
+  g.add(kit.rbox(w + 0.16, h + 0.16, 0.12, 0.06, kit.gold));
+  const b = kit.rbox(w, h, 0.18, 0.08, kit.m(P.trim)); b.position.z = 0.04; g.add(b);
+  const tex = signTexture(text, P.text, P.trim);
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.9, h * 0.8), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.5, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.12 }));
+  f.position.z = 0.135; g.add(f);
+  return g;
+}
+function labelPlane(text, fg, w, h) {
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: labelTexture(text, null, fg), transparent: true, roughness: 0.6 }));
+}
+
+// A taco truck: box body, cab with a windscreen, a serving hatch with a striped flap, sign on the roof.
+export function buildTruck(kit, o = {}) {
+  const P = { ...PALETTES.patron, ...(PALETTES[o.palette] || {}) };
+  const { m, rbox } = kit;
+  const g = new THREE.Group();
+  const wallM = m(P.wall, { roughness: 0.42, clearcoat: 0.9 }), trimM = m(P.trim), tyreM = m('#2a2f38', { roughness: 0.7, clearcoat: 0.2 });
+  const L = 2.9, BH = 1.85, D = 1.8, F = D / 2, base = 0.42;
+  const body = rbox(L, BH, D, 0.28, wallM); body.position.set(-0.35, base + BH / 2, 0); g.add(body);
+  const skirt = rbox(L + 1.0, 0.26, D + 0.06, 0.12, trimM); skirt.position.set(0.12, base + 0.1, 0); g.add(skirt);
+  const cab = rbox(1.05, 1.3, D - 0.08, 0.26, trimM); cab.position.set(1.55, base + 0.62, 0); g.add(cab);
+  const ws = new THREE.Mesh(new THREE.PlaneGeometry(D - 0.5, 0.5), kit.glow); ws.rotation.y = Math.PI / 2; ws.position.set(2.081, base + 0.95, 0); g.add(ws);
+  const sideWin = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.44), kit.glow); sideWin.position.set(1.6, base + 0.95, F - 0.035); g.add(sideWin);
+  [[-1.25, 1], [-1.25, -1], [1.45, 1], [1.45, -1]].forEach(([x, s]) => {
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.3, 40), tyreM); t.rotation.x = Math.PI / 2; t.position.set(x, 0.36, s * (F - 0.08)); t.castShadow = true; g.add(t);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.32, 24), m('#e9edf2', { metalness: 0.4 })); hub.rotation.x = Math.PI / 2; hub.position.copy(t.position); g.add(hub);
+  });
+  // serving hatch
+  const hY = base + 1.15, hW = 1.75;
+  const hatch = rbox(hW + 0.16, 0.92, 0.1, 0.05, trimM); hatch.position.set(-0.4, hY, F + 0.01); g.add(hatch);
+  const inside = new THREE.Mesh(new THREE.PlaneGeometry(hW - 0.06, 0.74), kit.glow); inside.position.set(-0.4, hY, F + 0.065); g.add(inside);
+  const counter = rbox(hW + 0.3, 0.09, 0.42, 0.04, m(C.cream)); counter.position.set(-0.4, hY - 0.5, F + 0.16); g.add(counter);
+  const goods = ['#e4553f', '#5f9e5b', '#f2bb3f'];
+  goods.forEach((c, i) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.2, 20), m(c)); b.position.set(-0.95 + i * 0.22, hY - 0.36, F + 0.2); b.castShadow = true; g.add(b); });
+  // striped flap propped open above the hatch
+  const N = 7, sw = (hW + 0.3) / N, flap = new THREE.Group(); flap.position.set(-0.4, hY + 0.48, F + 0.05); flap.rotation.x = 1.05; g.add(flap);
+  for (let i = 0; i < N; i++) { const st = rbox(sw + 0.004, 0.08, 0.72, 0.04, m(i % 2 ? P.awnB : P.awnA, { roughness: 0.4 })); st.position.set(-(hW + 0.3) / 2 + sw / 2 + i * sw, 0, 0.36); flap.add(st); }
+  [-1, 1].forEach((s) => { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.7, 10), m(C.ink)); rod.position.set(-0.4 + s * (hW / 2 + 0.1), hY + 0.3, F + 0.32); rod.rotation.x = 0.95; g.add(rod); });
+  // roof sign
+  const top = base + BH;
+  const sign = signBoard(kit, o.text ?? 'TACOS', P, 2.2, 0.52); sign.position.set(-0.35, top + 0.42, 0.25); g.add(sign);
+  [-0.9, 0.2].forEach((x) => { const leg = rbox(0.08, 0.3, 0.08, 0.03, trimM); leg.position.set(x, top + 0.1, 0.2); g.add(leg); });
+  if (o.bulbs) {
+    const bg = new THREE.SphereGeometry(0.035, 12, 8);
+    for (let i = 0; i < 12; i++) { const b = new THREE.Mesh(bg, kit.bulb); b.position.set(-0.4 - hW / 2 + (i / 11) * hW, hY + 0.52, F + 0.07); g.add(b); }
+  }
+  return { group: g, roofTop: top + 0.75, W: 4.2, D, front: F };
+}
+
+// A roadside diner: long and low, a ribbon of windows, a pole sign out front, open all night.
+export function buildDiner(kit, o = {}) {
+  const P = { ...PALETTES.patron, ...(PALETTES[o.palette] || {}) };
+  const { m, rbox } = kit;
+  const g = new THREE.Group();
+  const W = o.w ?? 3.9, H = 1.75, D = 2.2, F = D / 2;
+  const wallM = m(P.wall, { roughness: 0.45, clearcoat: 0.8 }), trimM = m(P.trim), accM = m(P.awnA, { roughness: 0.35 });
+  const body = rbox(W, H, D, 0.28, wallM); body.position.y = H / 2; g.add(body);
+  const plinth = rbox(W + 0.14, 0.3, D + 0.14, 0.14, trimM); plinth.position.y = 0.15; g.add(plinth);
+  const band = rbox(W + 0.36, 0.5, D + 0.36, 0.2, trimM); band.position.y = H + 0.2; g.add(band);
+  const stripe = rbox(W + 0.38, 0.12, D + 0.38, 0.06, accM); stripe.position.y = H + 0.02; g.add(stripe);
+  // ribbon window with mullions
+  const rw = W * 0.62, rx = -W * 0.16, ry = 1.0;
+  const fr = rbox(rw + 0.16, 0.86, 0.14, 0.06, trimM); fr.position.set(rx, ry, F); g.add(fr);
+  const gl = new THREE.Mesh(new THREE.PlaneGeometry(rw - 0.04, 0.66), kit.glow); gl.position.set(rx, ry, F + 0.072); g.add(gl);
+  for (let i = 1; i < 6; i++) { const mu = rbox(0.06, 0.66, 0.06, 0.02, trimM, false); mu.position.set(rx - rw / 2 + (i * rw) / 6, ry, F + 0.09); g.add(mu); }
+  // little booth tables behind the glass
+  for (let i = 0; i < 3; i++) { const t = rbox(0.42, 0.06, 0.1, 0.02, accM, false); t.position.set(rx - rw / 3 + i * (rw / 3), ry - 0.18, F + 0.08); g.add(t); }
+  const sill = rbox(rw + 0.3, 0.1, 0.3, 0.05, trimM); sill.position.set(rx, ry - 0.48, F + 0.1); g.add(sill);
+  // door
+  const dX = W * 0.36;
+  const door = rbox(0.66, 1.25, 0.14, 0.07, trimM); door.position.set(dX, 0.66, F + 0.03); g.add(door);
+  const dg = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.5), kit.glow); dg.position.set(dX, 0.98, F + 0.105); g.add(dg);
+  const step = rbox(0.9, 0.1, 0.36, 0.05, m(C.curb, { roughness: 0.7, clearcoat: 0.2 })); step.position.set(dX, 0.05, F + 0.22); g.add(step);
+  // name on the roof band
+  const tex = signTexture(o.text ?? 'DINER', P.text, P.trim);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.62, 0.38), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.5, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.15 }));
+  face.position.set(0, H + 0.2, F + 0.185); g.add(face);
+  // pole sign
+  const px = -W / 2 + 0.75, pz = F + 0.8;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 3.2, 20), m(C.ink, { roughness: 0.3 })); pole.position.set(px, 1.6, pz); pole.castShadow = true; g.add(pole);
+  const big = signBoard(kit, o.pole ?? 'DINER', { ...P, trim: P.awnA, text: P.trim }, 1.6, 0.42); big.position.set(px, 3.0, pz + 0.08); g.add(big);
+  const sub = rbox(1.25, 0.34, 0.12, 0.06, m('#d9443b')); sub.position.set(px, 2.5, pz + 0.08); g.add(sub);
+  const subTxt = labelPlane('OPEN 24 HRS', '#fff6ea', 1.1, 0.41); subTxt.position.set(px, 2.5, pz + 0.145); g.add(subTxt);
+  if (o.bulbs) {
+    const bg = new THREE.SphereGeometry(0.04, 12, 8);
+    for (let i = 0; i < 9; i++) { const b = new THREE.Mesh(bg, kit.bulb); b.position.set(px - 0.8 + i * 0.2, 3.33, pz + 0.12); g.add(b); }
+  }
+  return { group: g, roofTop: H + 0.45, W, D, front: F };
+}
+
+// Props that say what the place is.
+function stripeTexture() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+  const x = c.getContext('2d'); x.fillStyle = '#fff6ea'; x.fillRect(0, 0, 128, 256);
+  const cols = ['#d9443b', '#2d4f7c'];
+  for (let i = -4; i < 12; i++) { x.fillStyle = cols[(i + 8) % 2]; x.beginPath(); x.moveTo(0, i * 32); x.lineTo(128, i * 32 - 64); x.lineTo(128, i * 32 - 48); x.lineTo(0, i * 32 + 16); x.fill(); }
+  const t = canvasTex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+export function addProps(kit, b, key) {
+  const { m, rbox } = kit, g = b.group, F = b.front, W = b.W;
+  const at = (o, x, y, z) => { o.position.set(x, y, z); g.add(o); return o; };
+  const shadowAll = (o) => o.traverse((n) => { if (n.isMesh) n.castShadow = true; });
+  if (key === 'fade') { // barber pole beside the door
+    const pole = new THREE.Group();
+    pole.add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.9, 32), new THREE.MeshPhysicalMaterial({ map: stripeTexture(), roughness: 0.25, clearcoat: 1 })));
+    [-0.5, 0.5].forEach((y) => { const c = new THREE.Mesh(new THREE.SphereGeometry(0.15, 24, 16), kit.gold); c.position.y = y; c.scale.y = 0.6; pole.add(c); });
+    shadowAll(pole); at(pole, W / 2 - 0.05, 1.35, F + 0.2);
+  }
+  if (key === 'bloom') { // buckets of flowers out front
+    const cols = ['#e98aa6', '#f2bb3f', '#e4553f', '#fff6ea', '#b48ad9'];
+    [-1.15, -0.7, -0.25].forEach((x, i) => {
+      const k = new THREE.Group();
+      k.add(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.14, 0.3, 24), m('#9fb4c8', { metalness: 0.3, roughness: 0.3 })));
+      for (let j = 0; j < 6; j++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 12), m(cols[(i + j) % cols.length])); const a = j * 1.05; f.position.set(Math.cos(a) * 0.09, 0.22 + (j % 3) * 0.05, Math.sin(a) * 0.09); k.add(f); }
+      const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.14, 2), m(C.leaf)); leaf.position.y = 0.15; leaf.scale.y = 0.6; k.add(leaf);
+      shadowAll(k); at(k, x, 0.15, F + 0.55);
+    });
+  }
+  if (key === 'spoke') { // a bike leaning by the window
+    const bike = new THREE.Group(), fm = m('#2f6e6f'), tyre = m('#2a2f38', { roughness: 0.6 });
+    [-0.42, 0.42].forEach((x) => { const w = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.035, 12, 40), tyre); w.position.x = x; bike.add(w); });
+    const bar = (x1, y1, x2, y2) => { const len = Math.hypot(x2 - x1, y2 - y1); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, len, 10), fm); c.position.set((x1 + x2) / 2, (y1 + y2) / 2, 0); c.rotation.z = Math.atan2(y2 - y1, x2 - x1) - Math.PI / 2; bike.add(c); };
+    bar(-0.42, 0, 0, 0); bar(0, 0, -0.12, 0.38); bar(-0.42, 0, -0.12, 0.38); bar(-0.12, 0.38, 0.3, 0.38); bar(0.3, 0.38, 0.42, 0); bar(0.3, 0.38, 0.34, 0.5); bar(0, 0, 0.3, 0.38);
+    const seat = rbox(0.18, 0.05, 0.08, 0.02, m(C.ink)); seat.position.set(-0.14, 0.44, 0); bike.add(seat);
+    shadowAll(bike); bike.rotation.y = 0.05; at(bike, -W * 0.18, 0.34, F + 0.32);
+  }
+  if (key === 'kettle' || key === 'owl') { // chalkboard A-frame
+    const a = new THREE.Group(), wood = m('#8a5a3c', { roughness: 0.5 });
+    [-0.16, 0.16].forEach((z, i) => { const p = rbox(0.5, 0.7, 0.05, 0.03, wood); p.position.set(0, 0.35, z); p.rotation.x = i ? -0.22 : 0.22; a.add(p); });
+    const board = rbox(0.4, 0.5, 0.02, 0.01, m('#26302b', { roughness: 0.8, clearcoat: 0 })); board.position.set(0, 0.38, 0.19); board.rotation.x = -0.22; a.add(board);
+    const txt = labelPlane(key === 'owl' ? 'FRESH' : 'COFFEE', '#fff6ea', 0.36, 0.14); txt.position.set(0, 0.42, 0.205); txt.rotation.x = -0.22; a.add(txt);
+    shadowAll(a); at(a, -W * 0.02, 0.0, F + 0.62);
+  }
+  if (key === 'dogear') { // cart of books out front
+    const cart = new THREE.Group();
+    const box = rbox(1.0, 0.3, 0.45, 0.06, m('#8a5a3c', { roughness: 0.5 })); box.position.y = 0.35; cart.add(box);
+    [-0.4, 0.4].forEach((x) => { const l = rbox(0.06, 0.25, 0.06, 0.02, m('#6b4430')); l.position.set(x, 0.12, 0); cart.add(l); });
+    const cols = ['#e4553f', '#2d4f7c', '#f2bb3f', '#5f9e5b', '#fff6ea', '#7d6bb0', '#dc7a50'];
+    for (let i = 0; i < 9; i++) { const bk = rbox(0.08, 0.22 + (i % 3) * 0.04, 0.3, 0.015, m(cols[i % cols.length])); bk.position.set(-0.38 + i * 0.095, 0.6, 0); bk.rotation.z = (i % 4 === 3) ? 0.2 : 0; cart.add(bk); }
+    shadowAll(cart); at(cart, -W * 0.18, 0, F + 0.5);
+  }
+  if (key === 'nonna') { // brick chimney for the oven, and a bistro table
+    const ch = rbox(0.42, 0.7, 0.42, 0.08, m('#c8553d', { roughness: 0.6 })); at(ch, W * 0.28, b.roofTop + 0.3, -0.3);
+    const cap = rbox(0.52, 0.1, 0.52, 0.04, m(C.ink)); at(cap, W * 0.28, b.roofTop + 0.68, -0.3);
+    const tbl = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.05, 32), m('#fff6ea')); top.position.y = 0.55; tbl.add(top);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.55, 10), m(C.ink)); leg.position.y = 0.27; tbl.add(leg);
+    [-0.4, 0.4].forEach((x) => { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 24), m('#e4553f')); s.position.set(x, 0.38, 0); tbl.add(s); const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.38, 8), m(C.ink)); sl.position.set(x, 0.19, 0); tbl.add(sl); });
+    shadowAll(tbl); at(tbl, -W * 0.18, 0, F + 0.62);
+  }
+  if (key === 'iron') { // a big dumbbell on the roof
+    const db = new THREE.Group(), steel = m('#3c3a4a', { metalness: 0.5, roughness: 0.3 });
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 16), m('#cfd5dd', { metalness: 0.7, roughness: 0.25 })); bar.rotation.z = Math.PI / 2; db.add(bar);
+    [-0.62, -0.46, 0.46, 0.62].forEach((x, i) => { const r = i % 3 === 0 ? 0.26 : 0.34; const p = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.14, 32), steel); p.rotation.z = Math.PI / 2; p.position.x = x; db.add(p); });
+    shadowAll(db); at(db, 0, b.roofTop + 0.34, 0.1);
+  }
+  if (key === 'suds') { // round washer windows on the side wall
+    for (let i = 0; i < 2; i++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.06, 16, 40), m('#cfd5dd', { metalness: 0.5, roughness: 0.25 }));
+      ring.rotation.y = Math.PI / 2; ring.position.set(W / 2 + 0.02, 1.0, -0.45 + i * 0.75); g.add(ring);
+      const gl = new THREE.Mesh(new THREE.CircleGeometry(0.24, 32), m('#7cc3e8', { roughness: 0.1, emissive: '#bfe6fb', emissiveIntensity: 0.25 }));
+      gl.rotation.y = Math.PI / 2; gl.position.set(W / 2 + 0.03, 1.0, -0.45 + i * 0.75); g.add(gl);
+    }
+    const basket = rbox(0.5, 0.36, 0.36, 0.1, m('#7cc3e8', { roughness: 0.4 })); at(basket, -W * 0.06, 0.18, F + 0.55);
+    const towels = rbox(0.42, 0.1, 0.3, 0.05, m('#fff6ea')); at(towels, -W * 0.06, 0.4, F + 0.55);
+  }
+  if (key === 'mango') { // two little palms in pots
+    [-W * 0.42, -W * 0.02].forEach((x) => {
+      const p = new THREE.Group();
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.32, 24), m('#f39a4a')); pot.position.y = 0.16; p.add(pot);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.6, 10), m('#8a5a3c')); trunk.position.y = 0.6; p.add(trunk);
+      for (let j = 0; j < 6; j++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 10), m(C.leaf)); l.scale.set(1.3, 0.22, 0.5); const a = (j / 6) * Math.PI * 2; l.position.set(Math.cos(a) * 0.2, 0.92, Math.sin(a) * 0.2); l.rotation.y = -a; l.rotation.z = -0.35; p.add(l); }
+      shadowAll(p); at(p, x, 0, F + 0.5);
+    });
+  }
+  if (key === 'pho') { // red paper lanterns under the awning
+    [-W * 0.32, 0, W * 0.32].forEach((x) => {
+      const l = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16), m('#d9443b', { roughness: 0.5, emissive: '#ff6a4a', emissiveIntensity: 0.25 })); l.scale.y = 1.2;
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.06, 16), kit.gold); cap.position.y = 0.21; l.add(cap);
+      shadowAll(l); at(l, x, 1.05, F + 0.95);
+    });
+  }
+  return b;
+}
+
+// Picks the right building for a place, with its props.
+export function buildPlace(kit, o = {}) {
+  const key = o.palette;
+  let b;
+  if (o.form === 'truck' || key === 'rosas') b = buildTruck(kit, o);
+  else if (o.form === 'diner' || key === 'sunny') b = buildDiner(kit, o);
+  else b = buildShop(kit, o);
+  return addProps(kit, b, key);
+}
+export function formFor(name = '', kind = '') {
+  const s = name + ' ' + kind;
+  if (/truck|cart|food van/i.test(s)) return 'truck';
+  if (/diner|breakfast|pancake|waffle|24 ?h|grill/i.test(s)) return 'diner';
+  return 'shop';
 }

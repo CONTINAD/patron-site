@@ -460,3 +460,35 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* ---------- liquid glass: the pieces that float over the 3D world ---------- */
+:root {
+  --lg-fill: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,.22));
+  --lg-sheen: radial-gradient(120% 90% at 18% -10%, rgba(255,255,255,.75), rgba(255,255,255,0) 55%);
+  --lg-edge: linear-gradient(160deg, rgba(255,255,255,.98), rgba(255,255,255,.22) 42%, rgba(255,255,255,.55) 78%, rgba(255,255,255,.9));
+  --lg-head-shadow: inset 0 -1px 0 rgba(255,255,255,.7), 0 8px 24px rgba(28,38,51,.06);
+  --lg-fill-hover: linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,255,255,.55));
+  --lg-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 2px rgba(255,255,255,.4), inset 0 -10px 24px rgba(160,190,225,.12), 0 12px 32px rgba(28,38,51,.12), 0 2px 6px rgba(28,38,51,.06);
+}
+.paste, .st-tip, .tip, .preview-pill, .strip-btn, .ex-chip, .site-head.is-stuck, .more-btn {
+  border: 1px solid transparent;
+  background: var(--lg-sheen) padding-box, var(--lg-fill) padding-box, var(--lg-edge) border-box;
+  -webkit-backdrop-filter: blur(18px) saturate(1.7) brightness(1.04);
+  backdrop-filter: blur(18px) saturate(1.7) brightness(1.04);
+  box-shadow: var(--lg-shadow);
+}
+.site-head.is-stuck { border-width: 0 0 1px; border-radius: 0; box-shadow: var(--lg-head-shadow); }
+.paste { border-radius: 20px; }
+.paste:focus-within { box-shadow: var(--lg-shadow), 0 0 0 3px var(--ink); }
+.preview-pill { box-shadow: var(--lg-shadow); }
+.strip-btn:hover, .more-btn:hover { background: var(--lg-sheen) padding-box, var(--lg-fill-hover) padding-box, var(--lg-edge) border-box; }
+
+/* strip status chips and the board's show-all */
+.ex-art { position: relative; }
+.ex-chip { position: absolute; top: 12px; left: 12px; z-index: 1; padding: 4px 12px; border-radius: var(--r-pill); font-size: 14px; font-weight: 650; color: var(--ink-2); }
+.ex-chip.is-claimed { color: var(--teal); }
+.more-btn { display: block; margin: 16px auto 8px; height: 48px; padding: 0 24px; border-radius: var(--r-pill); font: 650 16px/1 var(--font-body); color: var(--ink); cursor: pointer; }
+.s-thumb { width: 64px; height: auto; flex: none; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .paste, .st-tip, .tip, .preview-pill, .strip-btn, .ex-chip, .site-head.is-stuck, .more-btn { background: var(--paper); }
+}

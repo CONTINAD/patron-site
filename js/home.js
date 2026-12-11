@@ -186,7 +186,7 @@
       ? `<span class="stamp stamp-claimed">${P.icon('badge-check')}Claimed</span>`
       : `<span class="stamp stamp-open">${P.icon('clock')}Unclaimed</span>`;
     return `<tr data-t="${s.ticker}">
-      <td class="c-shop"><div class="s-shop">${P.badgeSVG(s.name, 44)}<div><div class="s-name">${P.esc(s.name)}</div><div class="s-meta">${P.icon(P.KIND_ICON[s.kind] || 'store')}${P.esc(s.kind)}, ${P.esc(s.city)}</div></div></div></td>
+      <td class="c-shop"><div class="s-shop"><img class="s-thumb" src="assets/3d/shop-${s.ticker.toLowerCase()}.webp" width="64" height="65" alt="" loading="lazy"><div><div class="s-name">${P.esc(s.name)}</div><div class="s-meta">${P.icon(P.KIND_ICON[s.kind] || 'store')}${P.esc(s.kind)}, ${P.esc(s.city)}</div></div></div></td>
       <td class="c-coin"><span class="s-coin">$${s.ticker}</span></td>
       <td class="num c-mcap"><span class="s-num" data-k="mcap">${P.usdShort(s.mcap)}</span></td>
       <td class="num c-fees"><span class="s-fees" data-k="fees">${P.usd(s.fees)}</span></td>
@@ -201,7 +201,15 @@
     else a.sort((x, y) => y.fees - x.fees);
     return a;
   }
-  const renderRows = () => { rows.innerHTML = sorted().map(rowHTML).join(''); };
+  let showAll = false;
+  const moreBtn = $('#more-shops');
+  const renderRows = () => { rows.innerHTML = sorted().slice(0, showAll ? 99 : 5).map(rowHTML).join(''); };
+  if (moreBtn) moreBtn.addEventListener('click', () => {
+    showAll = !showAll; renderRows();
+    moreBtn.setAttribute('aria-expanded', String(showAll));
+    moreBtn.textContent = showAll ? 'Show top five' : `Show all ${shops.length} shops`;
+  });
+  if (moreBtn) moreBtn.textContent = `Show all ${shops.length} shops`;
   const renderTotal = () => { $('#paid-total').textContent = P.usd(shops.reduce((t, s) => t + s.fees, 0)); };
   renderRows(); renderTotal();
   // the street above the ledger: a fee tag over each of the top five shops
@@ -253,12 +261,12 @@
   })).observe($('#board'));
 
   // ---------- example shop strip ----------
-  const TINT = { ROSAS: '#ffe6d3', FADE: '#e3ecf7', NONNA: '#fff1d6', IRON: '#ebe7f1', KETTLE: '#f3e7da', OWL: '#fdeae6', PHO: '#fff1d8', SPOKE: '#e6f2ea', BLOOM: '#fde8ef', DOGEAR: '#efeadf', SUDS: '#e4f1fa', MANGO: '#ffead8' };
+  const TINT = { ROSAS: '#ffe6d3', FADE: '#e3ecf7', NONNA: '#fff1d6', IRON: '#ebe7f1', KETTLE: '#f3e7da', OWL: '#fdeae6', PHO: '#fff1d8', SPOKE: '#e6f2ea', BLOOM: '#fde8ef', DOGEAR: '#efeadf', SUDS: '#e4f1fa', MANGO: '#ffead8', SUNNY: '#fff1cf' };
   const strip = $('#strip');
   strip.innerHTML = shops.map((s) => `
     <li class="ex" style="--tint:${TINT[s.ticker] || 'var(--haze)'}">
       <button type="button" class="ex-btn" data-t="${s.ticker}" aria-label="See the coin for ${P.esc(s.name)}">
-        <span class="ex-art"><img src="assets/3d/shop-${s.ticker.toLowerCase()}.webp" width="962" height="980" alt="" loading="lazy"></span>
+        <span class="ex-art"><span class="ex-chip ${s.claimed ? 'is-claimed' : ''}">${s.claimed ? 'Claimed' : 'Waiting for owner'}</span><img src="assets/3d/shop-${s.ticker.toLowerCase()}.webp" width="1069" height="1081" alt="" loading="lazy"></span>
         <span class="ex-name">${P.esc(s.name)}</span>
         <span class="ex-meta">${P.esc(s.kind)}, ${P.esc(s.city)}</span>
         <span class="ex-row"><span class="ex-coin">$${s.ticker}</span><span class="ex-fees" data-k="fees">${P.usd(s.fees)}</span></span>
