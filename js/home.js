@@ -1,16 +1,38 @@
-/* Home: paste a Maps link -> shop card + printed launch preview; live (simulated) board. */
+/* Home: hero entrance, paste -> preview section (shop card + printed receipt), split, board, claim teaser. */
 (function () {
   'use strict';
   const P = window.Patron;
   const $ = (s) => document.querySelector(s);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hasGsap = !!window.gsap && !reduce;
+  if (window.gsap && window.ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
 
   P.initHeader();
   P.initStubs();
-  P.initSmooth();
+  const lenis = P.initSmooth();
 
-  // ---------- hero ----------
+  // ---------- hero entrance: the one orchestrated moment ----------
+  function entrance() {
+    const h = $('#hero-title');
+    const startShop = () => { if (window.PatronHero) window.PatronHero.enter(); };
+    if (!hasGsap || !window.SplitText) { startShop(); return; }
+    const split = SplitText.create(h, { type: 'lines', mask: 'lines' });
+    const tl = gsap.timeline({ delay: 0.1 });
+    tl.from(split.lines, { yPercent: 110, duration: 1.1, ease: 'power4.out', stagger: 0.09 })
+      .add(startShop, 0.35)
+      .from(['.hero-sub', '.paste'], { autoAlpha: 0, y: 16, duration: 0.7, ease: 'power3.out', stagger: 0.08 }, 0.55);
+  }
+  let entered = false;
+  const go = () => { if (entered) return; entered = true; document.fonts.ready.then(entrance); };
+  if (window.PatronHero) go();
+  else {
+    addEventListener('patron:hero-ready', go);
+    setTimeout(go, 2500); // no WebGL or slow CDN: still run the type entrance
+  }
+  // if the shop mounts after the fallback ran, still pop it in
+  addEventListener('patron:hero-ready', () => { if (entered && window.PatronHero) window.PatronHero.enter(); });
+
+  // ---------- preview section ----------
   const card = {
     map: $('#map'), pin: $('.map-pin'), photo: null, badge: $('#shop-badge'),
     name: $('#shop-name'), addr: $('#shop-addr'), kind: $('#shop-kind'),
@@ -18,8 +40,7 @@
   const receipt = $('#receipt');
   const msg = $('#paste-msg');
   const input = $('#maps-url');
-  let current = null;
-  let token = 0;
+  let current = null, token = 0, printedOnce = false;
 
   const samplesEl = $('.samples');
   P.SAMPLES.forEach((s, i) => {
@@ -30,13 +51,12 @@
     b.innerHTML = P.icon('store') + P.esc(s.label);
     b.addEventListener('click', () => {
       samplesEl.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === b)));
-      input.value = s.url;
       run(s.url, s);
     });
     samplesEl.appendChild(b);
   });
 
-  function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
   function setCard(shop) {
     card.name.textContent = shop.name;
@@ -63,40 +83,36 @@
     else card.map.querySelectorAll('img.tile').forEach((t) => t.remove());
   }
 
-  function print(shop, first) {
+  function print(shop) {
     const html = P.receiptHTML({ name: shop.name, ticker: P.tickerFor(shop.name) });
     if (!hasGsap) { receipt.innerHTML = html; return; }
     const feedIn = () => {
       receipt.innerHTML = html;
-      gsap.fromTo(receipt, { yPercent: -101 }, { yPercent: 0, duration: 1.7, ease: 'steps(26)', delay: first ? 0.55 : 0.05 });
+      gsap.fromTo(receipt, { yPercent: -101 }, { yPercent: 0, duration: 1.6, ease: 'steps(26)', delay: 0.1 });
     };
-    if (receipt.innerHTML.trim() && !first) {
-      gsap.to(receipt, { yPercent: -101, duration: 0.35, ease: 'power2.in', onComplete: feedIn });
-    } else feedIn();
-    if (!card.pin.hidden) gsap.fromTo(card.pin, { y: -46, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.75, ease: 'bounce.out', delay: first ? 0.35 : 0 });
+    if (receipt.innerHTML.trim()) gsap.to(receipt, { yPercent: -101, duration: 0.3, ease: 'power2.in', onComplete: feedIn });
+    else feedIn();
+    if (!card.pin.hidden) gsap.fromTo(card.pin, { y: -40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.7, ease: 'bounce.out' });
   }
+  const say = (t) => { msg.textContent = t || ''; };
 
-  function say(text) { msg.textContent = text || ''; }
-
-  async function run(raw, sample, first) {
+  async function run(raw, sample) {
     const my = ++token;
+    printedOnce = true;
     if (sample) {
       const shop = { ...P.parseMapsLink(sample.url), address: sample.address, kind: sample.kind };
-      current = shop; setCard(shop); print(shop, first); say('');
+      current = shop; setCard(shop); print(shop); say('');
       return;
     }
     const p = P.parseMapsLink(raw);
     if (p.error === 'empty') return say('Paste a Google Maps link first.');
     if (p.error === 'short') return say('Short links hide the shop details. Open it, then copy the full link from the address bar.');
-    if (p.error === 'notmaps') return say("That isn’t a Google Maps link. Copy the link from the shop’s Maps page.");
-    if (p.error === 'nothing') return say("That link has no shop in it. Open the shop’s page on Maps and copy that link.");
+    if (p.error === 'notmaps') return say('That isn’t a Google Maps link. Copy the link from the shop’s Maps page.');
+    if (p.error === 'nothing') return say('That link has no shop in it. Open the shop’s page on Maps and copy that link.');
 
     samplesEl.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', 'false'));
     const shop = { name: p.name, lat: p.lat, lng: p.lng, address: 'Finding the address', kind: 'Local spot' };
-    current = shop;
-    setCard(shop);
-    print(shop);
-    say('');
+    current = shop; setCard(shop); print(shop); say('');
 
     const found = await P.lookupPlace(p);
     if (my !== token) return;
@@ -110,55 +126,44 @@
     } else {
       shop.address = p.lat != null ? `${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}` : '';
       setCard(shop);
-      if (p.lat == null) say("Couldn’t place it on the map. The full Maps link works best.");
+      if (p.lat == null) say('Couldn’t place it on the map. The full Maps link works best.');
     }
   }
 
-  $('#paste').addEventListener('submit', (e) => { e.preventDefault(); run(input.value); });
-  input.addEventListener('paste', () => setTimeout(() => { if (/^https?:\/\//i.test(input.value.trim())) run(input.value); }, 0));
+  // hero paste: scroll down to the preview and print there
+  $('#paste').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = input.value.trim();
+    const target = document.getElementById('preview');
+    printedOnce = true;
+    if (lenis) lenis.scrollTo(target, { offset: -40, duration: 1.2 }); else target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+    setTimeout(() => (v ? run(v) : run(null, P.SAMPLES[0])), reduce ? 0 : 700);
+  });
+
+  // first visit: print the sample when the section comes into view
+  setCard({ ...P.parseMapsLink(P.SAMPLES[0].url), address: P.SAMPLES[0].address, kind: P.SAMPLES[0].kind });
+  const pio = new IntersectionObserver(([e]) => {
+    if (e.isIntersecting) { if (!printedOnce) run(null, P.SAMPLES[0]); pio.disconnect(); }
+  }, { threshold: 0.35 });
+  pio.observe($('.preview-stage'));
 
   let rT;
-  window.addEventListener('resize', () => {
+  addEventListener('resize', () => {
     clearTimeout(rT);
     rT = setTimeout(() => { if (current && current.lat != null) P.drawMap(card.map, current.lat, current.lng); }, 150);
   });
 
-  // The one orchestrated moment: headline rises line by line, the pin drops, the receipt prints.
-  function intro() {
-    const h = $('#hero-title');
-    if (hasGsap && window.SplitText) {
-      document.fonts.ready.then(() => {
-        const split = SplitText.create(h, { type: 'lines', mask: 'lines', linesClass: 'sign-line' });
-        gsap.from(split.lines, { yPercent: 108, duration: 1.05, ease: 'power4.out', stagger: 0.09 });
-        gsap.from(['.lede', '.paste', '.samples'], { autoAlpha: 0, y: 14, duration: 0.6, ease: 'power2.out', stagger: 0.07, delay: 0.35 });
-        gsap.from('.shop-card', { autoAlpha: 0, y: 24, duration: 0.8, ease: 'power3.out', delay: 0.15 });
-        run(null, P.SAMPLES[0], true);
-      });
-    } else {
-      h.innerHTML = `<span class="sign-line">${h.innerHTML}</span>`;
-      run(null, P.SAMPLES[0], true);
-    }
+  // ---------- split: the bar fills to its share as it enters (explains 80/20) ----------
+  if (hasGsap && window.ScrollTrigger) {
+    const mobile = matchMedia('(max-width: 720px)').matches;
+    gsap.from('.split-shop', { [mobile ? 'scaleY' : 'scaleX']: 0.06, transformOrigin: mobile ? 'top' : 'left', ease: 'power3.out', duration: 1.1, scrollTrigger: { trigger: '.split', start: 'top 80%', once: true } });
+    gsap.from('.split-patron', { autoAlpha: 0, x: mobile ? 0 : 24, y: mobile ? 24 : 0, duration: 0.6, ease: 'power2.out', delay: 0.5, scrollTrigger: { trigger: '.split', start: 'top 80%', once: true } });
   }
-  intro();
-
-  // ---------- hero fee feed (simulated) ----------
-  const feed = $('#feed-track');
-  const feedItems = P.SHOPS.concat(P.SHOPS.slice().reverse()).map((s, i) => {
-    const fee = (0.18 + ((i * 37) % 23) / 10).toFixed(2);
-    const what = ['earned', 'got', 'earned', 'picked up'][i % 4];
-    return `<span class="feed-item">${P.badgeSVG(s.name, 26)}<span><b>${P.esc(s.name)}</b> ${what} <em>$${fee}</em></span></span>`;
-  }).join('');
-  feed.innerHTML = feedItems + feedItems.replace(/<span class="feed-item">/g, '<span class="feed-item" aria-hidden="true">');
-
-  // ---------- step 2 art ----------
-  const sc = $('#step-coin');
-  sc.innerHTML = P.badgeSVG('Fade Room Barbers', 40) + '<div><div class="c-t">$FADE</div><div class="c-s">Fade Room Barbers</div></div><span class="c-fee">fee on every trade</span>';
 
   // ---------- board (simulated, under the Preview badge) ----------
   const shops = P.SHOPS.map((s) => ({ ...s }));
   const rows = $('#shop-rows');
   let sortBy = 'fees';
-
   function rowHTML(s) {
     const st = s.claimed
       ? `<span class="stamp stamp-claimed">${P.icon('badge-check')}Claimed</span>`
@@ -179,14 +184,9 @@
     else a.sort((x, y) => y.fees - x.fees);
     return a;
   }
-  function renderRows() { rows.innerHTML = sorted().map(rowHTML).join(''); }
-  function renderTotal() {
-    const paid = shops.reduce((t, s) => t + s.fees, 0);
-    $('#paid-total').textContent = P.usd(paid);
-  }
-  renderRows();
-  renderTotal();
-
+  const renderRows = () => { rows.innerHTML = sorted().map(rowHTML).join(''); };
+  const renderTotal = () => { $('#paid-total').textContent = P.usd(shops.reduce((t, s) => t + s.fees, 0)); };
+  renderRows(); renderTotal();
   document.querySelectorAll('.tabs button').forEach((t) => {
     t.addEventListener('click', () => {
       document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-pressed', String(x === t)));
@@ -194,10 +194,8 @@
       renderRows();
     });
   });
-
   const last = $('#last-trade');
   function tick() {
-    // weighted toward bigger coins, like real volume
     const w = shops.map((s) => Math.sqrt(s.mcap));
     let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0;
     while ((r -= w[i]) > 0) i++;
@@ -218,12 +216,14 @@
     renderTotal();
   }
   let timer = null;
-  const boardEl = $('#board');
-  const io = new IntersectionObserver((es) => {
-    es.forEach((e) => {
-      if (e.isIntersecting && !timer) { tick(); timer = setInterval(tick, 1700); }
-      else if (!e.isIntersecting && timer) { clearInterval(timer); timer = null; }
-    });
-  });
-  io.observe(boardEl);
+  new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting && !timer) { tick(); timer = setInterval(tick, 1700); }
+    else if (!e.isIntersecting && timer) { clearInterval(timer); timer = null; }
+  })).observe($('#board'));
+
+  // ---------- claim teaser ----------
+  $('#waiting-teaser').innerHTML = shops.filter((s) => !s.claimed).sort((a, b) => b.fees - a.fees).slice(0, 3).map((s) => `
+    <li><a class="w-row" href="claim.html">${P.badgeSVG(s.name, 44)}
+      <span class="w-text"><span class="w-name">${P.esc(s.name)}</span><span class="w-meta">${P.esc(s.kind)}, ${P.esc(s.city)}</span></span>
+      <span class="w-fee">${P.usd(s.fees)}</span></a></li>`).join('');
 })();

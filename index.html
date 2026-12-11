@@ -3,67 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Patron: launch a coin for your local spot</title>
-<meta name="description" content="Paste a Google Maps link to any local shop. Patron launches its pump.fun coin and sends the shop 80% of creator fees.">
-<meta name="theme-color" content="#0f3b2e">
+<title>Patron: every trade tips the shop</title>
+<meta name="description" content="Launch a pump.fun coin for any local business from its Google Maps link. The shop keeps 80% of the creator fees.">
+<meta name="theme-color" content="#93bfea">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/lenis.css">
 <link rel="stylesheet" href="css/site.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
 </head>
-<body>
+<body class="page-home">
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="site-head">
   <div class="wrap head-row">
-    <a class="wordmark" href="./" aria-label="Patron home">Patron</a>
+    <a class="wordmark" href="./" aria-label="Patron home">patron</a>
     <nav class="nav" aria-label="Main">
+      <a href="#preview">How it works</a>
       <a href="#board">Board</a>
-      <a href="#how">How it works</a>
       <a href="#faq">FAQ</a>
     </nav>
     <div class="head-end">
       <span class="preview-pill" title="Shops, prices and fees on this site are simulated. Nothing is live yet.">Preview</span>
-      <a class="btn btn-quiet" href="claim.html"><span>Claim<span class="long"> your shop</span></span></a>
+      <a class="btn btn-ink btn-sm" href="claim.html"><span>Claim<span class="long"> your shop</span></span></a>
     </div>
   </div>
 </header>
 
 <main id="main">
 
-<!-- HERO: the product itself -->
 <section class="hero" aria-labelledby="hero-title">
-  <div class="wrap hero-grid">
-    <div class="hero-copy">
-      <h1 id="hero-title" class="sign">Your local spot gets paid every trade.</h1>
-      <p class="lede">Paste a Google Maps link. The shop gets 80% of the fees.</p>
+  <canvas class="hero-canvas" id="stage" aria-label="A toy corner shop with a Patron sign. A gold coin drops into the slot on its roof." role="img"></canvas>
+  <div class="hero-top wrap">
+    <h1 id="hero-title" class="display">Every trade tips the shop.</h1>
+  </div>
+  <div class="hero-bottom wrap">
+    <p class="hero-sub">Launch a coin for any local spot. They keep 80% of fees.</p>
+    <form class="paste" id="paste" autocomplete="off" novalidate>
+      <label class="sr" for="maps-url">Google Maps link to a local business</label>
+      <span class="paste-ic"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-map-pin"></use></svg></span>
+      <input id="maps-url" name="url" type="text" inputmode="url" spellcheck="false" placeholder="Paste a Google Maps link">
+      <button class="btn btn-gold" type="submit">Make the coin</button>
+    </form>
+  </div>
+  <p class="tip" id="tip" aria-hidden="true" hidden>+$0.42 to the shop</p>
+</section>
 
-      <form class="paste" id="paste" autocomplete="off" novalidate>
-        <label class="sr" for="maps-url">Google Maps link to a local business</label>
-        <span class="paste-ic"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-map-pin"></use></svg></span>
-        <input id="maps-url" name="url" type="text" inputmode="url" spellcheck="false" placeholder="Paste a Google Maps link">
-        <button class="btn btn-ink" type="submit">Preview coin</button>
-      </form>
+<!-- 1. paste a link, the shop shows up -->
+<section class="sec sec-preview" id="preview" aria-labelledby="preview-title">
+  <div class="wrap preview-grid">
+    <div class="preview-copy">
+      <h2 id="preview-title" class="h2">Paste a link. The shop shows up.</h2>
+      <p class="sec-lede">Any Google Maps listing works: a barber, a taco truck, a gym. We name the coin after it and print the split.</p>
+      <div class="samples" aria-label="Try a sample shop"></div>
       <p class="paste-msg" id="paste-msg" role="status" aria-live="polite"></p>
-
-      <div class="samples" aria-label="Try a sample link">
-        <span>Try</span>
-        <!-- filled by js -->
-      </div>
     </div>
-
-    <div class="hero-stage" aria-live="polite">
+    <div class="preview-stage">
       <article class="shop-card" id="shop-card">
         <div class="map" id="map">
-          <div class="map-pin" aria-hidden="true"><svg viewBox="0 0 40 52" width="40" height="52"><path d="M20 1C9.5 1 1 9.3 1 19.6 1 33 20 51 20 51s19-18 19-31.4C39 9.3 30.5 1 20 1z" fill="var(--fascia)" stroke="var(--gold)" stroke-width="2"/><circle cx="20" cy="19.5" r="6.5" fill="var(--gold)"/></svg></div>
-                    <a class="map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+          <div class="map-pin" aria-hidden="true"><svg viewBox="0 0 40 52" width="40" height="52"><path d="M20 1C9.5 1 1 9.3 1 19.6 1 33 20 51 20 51s19-18 19-31.4C39 9.3 30.5 1 20 1z" fill="var(--awning)" stroke="var(--paper)" stroke-width="2.5"/><circle cx="20" cy="19.5" r="6.5" fill="var(--paper)"/></svg></div>
+          <a class="map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
         </div>
         <div class="shop-body">
           <div class="shop-badge" id="shop-badge"></div>
           <div class="shop-text">
-            <h2 class="shop-name" id="shop-name">Rosa’s Tacos</h2>
+            <h3 class="shop-name" id="shop-name">Rosa’s Tacos</h3>
             <p class="shop-addr"><span class="shop-kind" id="shop-kind">Taco truck</span><span id="shop-addr">E 6th St, Austin, TX</span></p>
           </div>
           <button class="btn btn-gold launch-btn" type="button" data-stub="dlg-launch" id="launch-btn">Launch this coin</button>
@@ -75,25 +86,37 @@
       </div>
     </div>
   </div>
-  <div class="feed" aria-label="Recent fees paid to shops">
-    <div class="feed-track" id="feed-track"></div>
+</section>
+
+<!-- 2. the split -->
+<section class="sec sec-split" id="split" aria-labelledby="split-title">
+  <div class="wrap">
+    <h2 id="split-title" class="h2 center">Where every fee goes</h2>
+    <div class="split" aria-label="80 percent of creator fees go to the shop, 20 percent buy back PATRON">
+      <div class="split-shop"><div class="split-label"><strong>80%</strong><span>goes to the shop</span></div></div>
+      <div class="split-patron"><strong>20%</strong><span>buys back $PATRON</span></div>
+    </div>
+    <div class="ca">
+      <span class="ca-label">$PATRON contract</span>
+      <code class="ca-val">Coming soon</code>
+      <button class="ca-copy" type="button" disabled aria-label="Copy contract address (not available yet)"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-copy"></use></svg></button>
+    </div>
   </div>
 </section>
 
-<!-- BOARD -->
-<section class="board" id="board" aria-labelledby="board-title">
+<!-- 3. the board -->
+<section class="sec sec-board" id="board" aria-labelledby="board-title">
   <div class="wrap">
     <div class="board-top">
       <div>
-        <h2 id="board-title" class="h2">Shops with coins</h2>
-        <p class="board-sub">Every trade pays the shop. Fees wait for owners who haven’t claimed yet.</p>
+        <h2 id="board-title" class="h2">Shops getting paid</h2>
+        <p class="sec-lede">Fees wait in escrow for owners who haven’t claimed yet.</p>
       </div>
       <div class="paid-total">
         <span>Paid to shops</span>
         <strong id="paid-total">$0.00</strong>
       </div>
     </div>
-
     <div class="ledger">
       <div class="ledger-bar">
         <div class="tabs" role="group" aria-label="Sort shops">
@@ -113,47 +136,20 @@
   </div>
 </section>
 
-<!-- HOW IT WORKS -->
-<section class="how" id="how" aria-labelledby="how-title">
-  <div class="wrap">
-    <h2 id="how-title" class="h2">Three steps, one split</h2>
-    <ol class="steps">
-      <li class="step">
-        <span class="step-n">1</span>
-        <h3>Paste the shop</h3>
-        <p>Any Google Maps listing: a barber, a taco truck, a gym.</p>
-        <div class="step-art linkpill"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-map-pin"></use></svg><span>google.com/maps/place/<b>Fade+Room+Barbers</b></span></div>
-      </li>
-      <li class="step">
-        <span class="step-n">2</span>
-        <h3>The coin launches</h3>
-        <p>On pump.fun, named after the shop. Every trade pays a creator fee.</p>
-        <div class="step-art coinline" id="step-coin"></div>
-      </li>
-      <li class="step">
-        <span class="step-n">3</span>
-        <h3>The owner claims</h3>
-        <p>They sign in with Google and prove the listing is theirs.</p>
-        <div class="step-art claimline"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-badge-check"></use></svg><span>Verified owner on Google Business Profile</span></div>
-      </li>
-    </ol>
-
-    <div class="split" aria-label="Creator fee split">
-      <div class="split-bar">
-        <div class="split-shop"><strong>80%</strong><span>to the shop</span></div>
-        <div class="split-patron"><strong>20%</strong><span>buys back $PATRON</span></div>
-      </div>
-      <div class="ca">
-        <span class="ca-label">$PATRON contract</span>
-        <code class="ca-val">Coming soon</code>
-        <button class="ca-copy" type="button" disabled aria-label="Copy contract address (not available yet)"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-copy"></use></svg></button>
-      </div>
+<!-- 4. claim -->
+<section class="sec sec-claim" id="claim" aria-labelledby="claim-title">
+  <div class="wrap claim-band">
+    <div>
+      <h2 id="claim-title" class="h2">Own one of these shops?</h2>
+      <p class="sec-lede">Sign in with the Google account on your Business Profile. Your 80% is waiting.</p>
+      <a class="btn btn-gold btn-lg" href="claim.html">Claim your fees</a>
     </div>
+    <ul class="waiting" id="waiting-teaser"></ul>
   </div>
 </section>
 
-<!-- FAQ -->
-<section class="faq" id="faq" aria-labelledby="faq-title">
+<!-- 5. FAQ -->
+<section class="sec sec-faq" id="faq" aria-labelledby="faq-title">
   <div class="wrap faq-grid">
     <h2 id="faq-title" class="h2">Questions</h2>
     <div class="qa">
@@ -167,7 +163,7 @@
       </details>
       <details>
         <summary>How does an owner prove it’s their shop?<span><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-chevron-down"></use></svg></span></summary>
-        <p>They sign in with Google. We check Google Business Profile to confirm their account is an owner or manager of that exact listing.</p>
+        <p>They sign in with Google. We check Google Business Profile to confirm their account owns or manages that exact listing.</p>
       </details>
       <details>
         <summary>Can two coins exist for one shop?<span><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-chevron-down"></use></svg></span></summary>
@@ -175,7 +171,7 @@
       </details>
       <details>
         <summary>What if the owner doesn’t want it?<span><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-chevron-down"></use></svg></span></summary>
-        <p>A coin can’t be deleted from the chain, but we can hide it from Patron and the owner can send their share to a cause of their choice instead.</p>
+        <p>A coin can’t be deleted from the chain, but we can hide it from Patron and the owner can send their share to a cause they choose.</p>
       </details>
       <details>
         <summary>Is this an investment?<span><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-chevron-down"></use></svg></span></summary>
@@ -189,14 +185,14 @@
 
 <footer class="site-foot">
   <div class="wrap foot-row">
-    <a class="wordmark wordmark-sm" href="./">Patron</a>
+    <a class="wordmark" href="./">patron</a>
     <nav aria-label="Footer">
+      <a href="#preview">How it works</a>
       <a href="#board">Board</a>
-      <a href="#how">How it works</a>
       <a href="claim.html">Claim your shop</a>
       <a href="#faq">FAQ</a>
     </nav>
-    <p class="foot-note">Preview build. No coins launched, no payouts live. Shops on the board are made up. Map data and tiles © OpenStreetMap contributors.</p>
+    <p class="foot-note">Preview build. No coins launched, no payouts live. Shops on the board are made up. Map data © OpenStreetMap contributors.</p>
   </div>
 </footer>
 
@@ -219,5 +215,30 @@
 <script src="vendor/lenis.min.js"></script>
 <script src="js/common.js"></script>
 <script src="js/home.js"></script>
+<script type="module">
+  import { mountDiorama } from './js/diorama.js?v=13';
+  const canvas = document.getElementById('stage');
+  const tip = document.getElementById('tip');
+  await document.fonts.load('800 100px "Bricolage Grotesque"').catch(() => {});
+  try {
+    const d = mountDiorama(canvas, {
+      // push the shop below the headline: more on tall screens
+      shift: (w, h) => (w / h < 0.9 ? 0.01 : 0.06),
+      onLand: (p) => {
+        const r = canvas.getBoundingClientRect();
+        tip.style.left = ((p.x + 1) / 2 * r.width + Math.min(150, r.width * 0.2)) + 'px';
+        tip.style.top = ((1 - p.y) / 2 * r.height) + 'px';
+        tip.textContent = '+$' + (0.18 + Math.random() * 1.6).toFixed(2) + ' to the shop';
+        tip.classList.remove('is-on'); void tip.offsetWidth; tip.classList.add('is-on');
+      },
+    });
+    document.documentElement.classList.add('has-3d'); document.getElementById('tip').hidden = false;
+    window.PatronHero = d;
+    window.dispatchEvent(new Event('patron:hero-ready'));
+  } catch (e) {
+    console.error(e);
+    document.documentElement.classList.add('no-3d');
+  }
+</script>
 </body>
 </html>

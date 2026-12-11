@@ -30,13 +30,12 @@
   // Enamel sign badge: the coin's logo, drawn from the shop’s initials.
   function badgeSVG(name, size = 64) {
     const ini = esc(initialsFor(name));
-    const fs = ini.length > 1 ? 25 : 30;
+    const fs = ini.length > 1 ? 24 : 30;
     return `<svg class="badge" width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="${esc(name)} coin logo">
-      <circle cx="32" cy="32" r="31" fill="var(--gold-deep)"/>
-      <circle cx="32" cy="32" r="28.5" fill="var(--fascia)"/>
-      <circle cx="32" cy="32" r="25" fill="none" stroke="var(--gold)" stroke-width="1.2" stroke-dasharray="1.5 2.6"/>
-      <text x="32.9" y="${32 + fs * 0.36 + 0.9}" text-anchor="middle" font-family="Archivo, sans-serif" font-weight="800" font-size="${fs}" font-stretch="75%" fill="var(--shade)">${ini}</text>
-      <text x="32" y="${32 + fs * 0.36}" text-anchor="middle" font-family="Archivo, sans-serif" font-weight="800" font-size="${fs}" font-stretch="75%" fill="var(--gold)">${ini}</text>
+      <circle cx="32" cy="33.5" r="30" fill="var(--gold-deep)"/>
+      <circle cx="32" cy="31" r="30" fill="var(--gold)"/>
+      <circle cx="32" cy="31" r="24.5" fill="none" stroke="var(--gold-deep)" stroke-width="1.6" opacity=".55"/>
+      <text x="32" y="${31 + fs * 0.36}" text-anchor="middle" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="${fs}" fill="var(--ink)">${ini}</text>
     </svg>`;
   }
 
