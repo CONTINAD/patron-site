@@ -54,7 +54,24 @@
       <button class="btn btn-gold" type="submit">Make the coin</button>
     </form>
   </div>
+  <div class="street-tips" id="street-tips" aria-hidden="true"></div>
   <p class="tip" id="tip" aria-hidden="true" hidden>+$0.42 to the shop</p>
+</section>
+
+<!-- 0. example shops -->
+<section class="sec sec-shops" id="shops" aria-labelledby="shops-title">
+  <div class="wrap shops-head">
+    <div>
+      <h2 id="shops-title" class="h2">Any local spot can have one.</h2>
+      <p class="sec-lede">Tap one to see its coin.</p>
+    </div>
+    <div class="strip-nav">
+      <button class="strip-btn" type="button" data-dir="-1" aria-label="Previous shops"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-chevron-left"></use></svg></button>
+      <button class="strip-btn" type="button" data-dir="1" aria-label="Next shops"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-chevron-right"></use></svg></button>
+    </div>
+  </div>
+  <ul class="strip" id="strip" aria-label="Example shops"></ul>
+  <p class="wrap strip-note">Examples. These shops are made up.</p>
 </section>
 
 <!-- 1. paste a link, the shop shows up -->
@@ -69,6 +86,7 @@
     <div class="preview-stage">
       <article class="shop-card" id="shop-card">
         <div class="map" id="map">
+          <canvas class="mini-shop" id="mini-shop" aria-hidden="true"></canvas>
           <div class="map-pin" aria-hidden="true"><img src="assets/3d/pin.webp" width="78" height="76" alt=""></div>
           <a class="map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
         </div>
@@ -145,6 +163,34 @@
         <tbody id="shop-rows"></tbody>
       </table>
     </div>
+  </div>
+</section>
+
+<!-- 3b. an owner's story -->
+<section class="sec sec-story" id="story" aria-labelledby="story-title">
+  <div class="wrap">
+    <h2 id="story-title" class="h2">How Rosa got paid</h2>
+    <p class="sec-lede">An example. Rosa’s Tacos is made up, and payouts aren’t live yet.</p>
+    <ol class="story">
+      <li>
+        <img src="assets/3d/shop-rosas.webp" width="962" height="980" alt="" loading="lazy">
+        <span class="story-day">Day 1</span>
+        <h3>A regular pastes Rosa’s Maps link.</h3>
+        <p>$ROSAS launches on pump.fun. Rosa hasn’t heard of Patron yet.</p>
+      </li>
+      <li>
+        <img src="assets/3d/coin.webp" width="654" height="691" alt="" loading="lazy">
+        <span class="story-day">Days 1 to 6</span>
+        <h3>People trade $ROSAS.</h3>
+        <p>Her 80% waits in escrow. By day six it’s <b>$3,184</b>.</p>
+      </li>
+      <li>
+        <img src="assets/3d/key.webp" width="699" height="267" alt="" loading="lazy">
+        <span class="story-day">Day 6</span>
+        <h3>Rosa claims it.</h3>
+        <p>She signs in with Google and picks a wallet.</p>
+      </li>
+    </ol>
   </div>
 </section>
 
@@ -230,7 +276,7 @@
 <script src="js/stills-meta.js"></script>
 <script src="js/home.js"></script>
 <script type="module">
-  import { mountDiorama } from './js/diorama.js?v=24';
+  import { mountDiorama, mountMiniShop } from './js/diorama.js?v=42';
   const canvas = document.getElementById('stage');
   const tip = document.getElementById('tip');
   await document.fonts.load('800 100px "Bricolage Grotesque"').catch(() => {});
@@ -252,6 +298,25 @@
     });
     document.documentElement.classList.add('has-3d'); document.getElementById('tip').hidden = false;
     window.PatronHero = d;
+    try { window.PatronMini = mountMiniShop(document.getElementById('mini-shop')); window.dispatchEvent(new Event('patron:mini-ready')); } catch (e) { console.error(e); }
+    // small tips popping over the shops down the street
+    const tipsBox = document.getElementById('street-tips');
+    const busy = new Set();
+    if (tipsBox && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setInterval(() => {
+        if (document.hidden || scrollY > innerHeight) return;
+        const a = d.bgAnchors().map((p, i) => ({ ...p, i })).filter((p) => p.ok && !busy.has(p.i));
+        if (!a.length) return;
+        const p = a[Math.floor(Math.random() * a.length)];
+        busy.add(p.i); setTimeout(() => busy.delete(p.i), 2700);
+        const el = document.createElement('span');
+        el.className = 'st-tip';
+        el.textContent = '+$' + (0.08 + Math.random() * 0.9).toFixed(2);
+        el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+        tipsBox.appendChild(el);
+        setTimeout(() => el.remove(), 2600);
+      }, 1500);
+    }
     window.dispatchEvent(new Event('patron:hero-ready'));
   } catch (e) {
     console.error(e);

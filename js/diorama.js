@@ -23,6 +23,11 @@ export const PALETTES = {
   kettle: { wall: '#f3e7da', trim: '#6b4a35', awnA: '#c98a5a', awnB: '#fff6ea', text: '#fff6ea' },
   owl: { wall: '#fdeee8', trim: '#b2575f', awnA: '#f0a6a0', awnB: '#fff6ea', text: '#fff6ea' },
   pho: { wall: '#fff6e0', trim: '#b4483a', awnA: '#f2bb3f', awnB: '#b4483a', text: '#fff6ea' },
+  spoke: { wall: '#eef5ee', trim: '#2f6e6f', awnA: '#f2bb3f', awnB: '#fff6ea', text: '#fff6ea' },
+  bloom: { wall: '#fdeef2', trim: '#4f8a4b', awnA: '#e98aa6', awnB: '#fff6ea', text: '#fff6ea' },
+  dogear: { wall: '#f4efe4', trim: '#283e63', awnA: '#d9a23b', awnB: '#fff6ea', text: '#fff6ea' },
+  suds: { wall: '#eaf4fb', trim: '#3a83b8', awnA: '#7cc3e8', awnB: '#fff6ea', text: '#fff6ea' },
+  mango: { wall: '#fff0e2', trim: '#d0613a', awnA: '#f39a4a', awnB: '#fde3d0', text: '#fff6ea' },
 };
 
 // ---------- renderer, light, materials ----------
@@ -200,7 +205,77 @@ export function makeCloud(kit, s = 1) {
   return g;
 }
 
-export const SIGNS = { patron: 'PATRON', rosas: 'ROSA’S', fade: 'FADE ROOM', nonna: 'NONNA PIA', iron: 'IRON HALL', kettle: 'KETTLE', owl: 'LITTLE OWL', pho: 'PHO' };
+export const SIGNS = { patron: 'PATRON', rosas: 'ROSA’S', fade: 'FADE ROOM', nonna: 'NONNA PIA', iron: 'IRON HALL', kettle: 'KETTLE', owl: 'LITTLE OWL', pho: 'PHO CORNER', spoke: 'LUCKY SPOKE', bloom: 'BLOOM', dogear: 'DOG EAR', suds: 'SUDS', mango: 'MANGO' };
+
+// A pasted shop gets colours from what it is, and a sign painted from its name.
+const KIND_PALETTE = [
+  [/taco|mexic|burrito|taqu/i, 'rosas'], [/barber|hair|salon/i, 'fade'], [/pizz|italia|trattoria/i, 'nonna'],
+  [/gym|fitness|boxing|yoga|climb/i, 'iron'], [/caf|coffee|espresso|tea/i, 'kettle'], [/bak|patisserie|donut|cake/i, 'owl'],
+  [/pho|noodle|ramen|viet|thai|chinese|sushi|restaurant|deli|diner/i, 'pho'], [/bike|cycle|repair|hardware/i, 'spoke'],
+  [/flor|flower|plant|garden/i, 'bloom'], [/book|record|music|stationer/i, 'dogear'], [/laund|clean/i, 'suds'], [/nail|beauty|spa/i, 'mango'],
+];
+export function paletteFor(name = '', kind = '') {
+  for (const [re, p] of KIND_PALETTE) if (re.test(kind) || re.test(name)) return p;
+  const keys = Object.keys(PALETTES).filter((k) => k !== 'patron');
+  let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return keys[h % keys.length];
+}
+export function signFor(name = '') {
+  const words = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/^THE\s+/, '').replace(/[^A-Z0-9’'&\s]/g, '').split(/\s+/).filter(Boolean);
+  let out = '';
+  for (const w of words) { if ((out + ' ' + w).trim().length > 13) break; out = (out + ' ' + w).trim(); }
+  return out || (words[0] || 'SHOP').slice(0, 13);
+}
+
+// ---------- the little shop that appears on the preview card ----------
+export function mountMiniShop(canvas) {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const renderer = createRenderer(canvas, { dpr: Math.min(devicePixelRatio, 2) });
+  const scene = new THREE.Scene();
+  lightScene(scene, renderer, { span: 4 });
+  const kit = makeKit();
+  const camera = new THREE.PerspectiveCamera(22, 1, 0.1, 80);
+  const catcher = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.28 }));
+  catcher.rotation.x = -Math.PI / 2; catcher.receiveShadow = true; scene.add(catcher);
+  const holder = new THREE.Group(); scene.add(holder);
+  let cur = null, t = 1, raf = 0, visible = true;
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+    renderer.setSize(w, h, false); camera.aspect = w / h;
+    const d = 12.2 / Math.min(1, camera.aspect * 0.95);
+    camera.position.set(Math.sin(0.5) * d, 7.4, Math.cos(0.5) * d); camera.lookAt(0, 1.25, 0);
+    camera.updateProjectionMatrix(); draw();
+  }
+  function draw() { renderer.render(scene, camera); }
+  function loop() {
+    raf = 0;
+    if (t < 1) {
+      t = Math.min(1, t + 1 / 50);
+      const e = t === 1 ? 1 : 1 - Math.pow(2, -10 * t) * Math.cos((t * 10 - 0.75) * (2 * Math.PI / 3));
+      if (cur) { cur.scale.setScalar(Math.max(0.001, e)); cur.position.y = (1 - Math.min(1, t * 1.6)) * 2.2; }
+      draw();
+      if (visible) raf = requestAnimationFrame(loop);
+    }
+  }
+  function dispose(o) { o.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); }
+  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && t < 1 && !raf) raf = requestAnimationFrame(loop); });
+  io.observe(canvas);
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+  return {
+    show({ name, kind }) {
+      if (cur) { holder.remove(cur); dispose(cur); }
+      const p = paletteFor(name, kind);
+      const b = buildShop(kit, { palette: p, text: signFor(name), bulbs: true, w: 3.3 });
+      cur = b.group; holder.add(cur);
+      t = reduce ? 1 : 0;
+      cur.scale.setScalar(reduce ? 1 : 0.001);
+      draw();
+      if (!raf) raf = requestAnimationFrame(loop);
+      return p;
+    },
+  };
+}
 
 // ---------- the hero ----------
 export function mountDiorama(canvas, opts = {}) {
@@ -262,6 +337,7 @@ export function mountDiorama(canvas, opts = {}) {
 
   // ---------- the street and sky behind (second canvas, blurred by CSS) ----------
   let bg = null;
+  const anchors = [];
   if (opts.bgCanvas) {
     const r2 = createRenderer(opts.bgCanvas, { shadows: false, dpr: Math.min(devicePixelRatio, 1.25) });
     const s2 = new THREE.Scene();
@@ -277,6 +353,7 @@ export function mountDiorama(canvas, opts = {}) {
       b.group.position.set(xs[i], 0.3, -9.4 - (i % 2) * 0.3);
       b.group.traverse((o) => { o.castShadow = false; o.receiveShadow = false; });
       street.add(b.group);
+      anchors.push({ g: b.group, y: b.roofTop * 0.72 });
     });
     const clouds = [
       [-11, 8.2, -6, 1.5], [9.5, 9.6, -10, 1.9], [-2.5, 12.2, -18, 2.2], [16, 6.4, -14, 1.6], [-19, 6.8, -16, 1.8], [4, 5.4, -22, 1.4],
@@ -456,6 +533,17 @@ export function mountDiorama(canvas, opts = {}) {
   return {
     enter() { introOn = true; if (reduce) intro = 1; },
     refit: resize,
+    // screen points over the far shops, flagged ok when clear of the headline and the hero shop
+    bgAnchors() {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      const b = bbox(w, h);
+      return anchors.map((a) => {
+        const p = a.g.localToWorld(new THREE.Vector3(0, a.y, 0)).project(camera);
+        const x = (p.x + 1) / 2 * w, y = (1 - p.y) / 2 * h;
+        const ok = x > 40 && x < w - 40 && y > band.top + 80 && y < band.bottom - 40 && (x < b.x0 - 50 || x > b.x1 + 30);
+        return { x, y, ok };
+      });
+    },
     phase: () => cycleT,
     renderer, scene, key, coinPivot, camera,
   };

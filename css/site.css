@@ -5,6 +5,7 @@
   --sky-top: #93bfea;
   --sky: #c7def4;
   --haze: #e8f0f8;
+  --map-wash: rgba(243, 246, 250, .45);
   --sun-glow: rgba(255, 232, 190, .55);
   --sky-deep: rgba(120, 170, 225, .35);
   --page: #f3f6fa;
@@ -163,7 +164,7 @@ button { font: inherit; color: inherit; }
 
 .preview-stage { width: 100%; max-width: 460px; justify-self: center; display: flex; flex-direction: column; align-items: center; }
 .shop-card { position: relative; z-index: 2; width: 100%; background: var(--paper); border-radius: var(--r-card); box-shadow: var(--shadow-2); }
-.map { position: relative; height: 168px; overflow: hidden; border-radius: var(--r-card) var(--r-card) 0 0; background: var(--haze); }
+.map { position: relative; height: 224px; overflow: hidden; border-radius: var(--r-card) var(--r-card) 0 0; background: var(--haze); }
 .map .tile { position: absolute; left: 0; top: 0; width: 256px; height: 256px; filter: saturate(.6) contrast(.95) brightness(1.03); }
 .map-pin { position: absolute; left: 50%; top: 55%; z-index: 2; transform: translate(-50%, -88%); }
 .map-pin img { display: block; width: 78px; height: auto; }
@@ -200,6 +201,48 @@ button { font: inherit; color: inherit; }
 .r-bars { display: flex; justify-content: center; align-items: stretch; gap: 1.5px; height: 32px; margin: 16px 0 4px; }
 .r-bars i { background: var(--ink); display: block; }
 .r-thanks { margin: 12px 0 0; text-align: center; font-size: 12px; color: var(--ink-2); }
+
+/* the shop that pops up on the map card */
+.mini-shop { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; display: block; pointer-events: none; }
+.map.has-mini .map-pin { display: none; }
+.map.has-mini::after { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--map-wash); pointer-events: none; }
+
+/* tips popping over the far shops in the hero */
+.street-tips { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.st-tip { position: absolute; transform: translate(-50%, -100%); padding: 4px 12px; border-radius: var(--r-pill); background: var(--paper); color: var(--ink); font: 700 14px/1.4 var(--font-body); font-variant-numeric: tabular-nums; box-shadow: var(--shadow-1); animation: st-tip 2.6s cubic-bezier(.2,.8,.2,1) forwards; }
+@keyframes st-tip { 0% { opacity: 0; transform: translate(-50%, -60%) scale(.85); } 14% { opacity: .92; transform: translate(-50%, -110%) scale(1); } 70% { opacity: .92; } 100% { opacity: 0; transform: translate(-50%, -170%); } }
+
+/* example shops */
+.sec-shops { padding-bottom: clamp(48px, 7vh, 80px); }
+.shops-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.strip-nav { display: flex; gap: 8px; }
+.strip-btn { display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: var(--r-pill); background: var(--paper); color: var(--ink); box-shadow: var(--shadow-1); cursor: pointer; transition: background-color .15s ease; }
+.strip-btn:hover { background: var(--haze); }
+.strip-btn .ic { width: 22px; height: 22px; }
+.strip { list-style: none; margin: 40px 0 0; padding: 8px max(var(--gut), calc((100vw - var(--wrap)) / 2)) 24px; display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: max(var(--gut), calc((100vw - var(--wrap)) / 2)); scrollbar-width: none; }
+.strip::-webkit-scrollbar { display: none; }
+.ex { flex: 0 0 auto; width: clamp(232px, 22vw, 296px); scroll-snap-align: start; }
+.ex-btn { display: grid; gap: 4px; width: 100%; padding: 0; border: 0; background: none; text-align: left; color: var(--ink); cursor: pointer; font: inherit; }
+.ex-art { display: block; border-radius: var(--r-card); background: var(--tint); padding: 16px 16px 8px; margin-bottom: 12px; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.ex-art img { display: block; width: 100%; height: auto; }
+.ex-btn:hover .ex-art { transform: translateY(-4px); }
+.ex-name { font-weight: 700; font-size: 18px; line-height: 1.25; }
+.ex-meta { font-size: 15px; color: var(--ink-2); }
+.ex-row { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 16px; font-variant-numeric: tabular-nums; }
+.ex-coin { font-weight: 650; color: var(--ink-2); }
+.ex-fees { font-weight: 700; }
+.strip-note { margin-top: 0; margin-bottom: 0; font-size: 14px; color: var(--ink-3); }
+
+/* an owner's story */
+.sec-story { padding-top: 0; }
+.story { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 4vw, 64px); position: relative; }
+.story::before { content: ""; position: absolute; left: 10%; right: 10%; top: 96px; border-top: 2px dashed var(--ink-3); opacity: .35; }
+.story li { position: relative; display: grid; align-content: start; gap: 8px; }
+.story img { display: block; height: 192px; width: auto; max-width: 100%; object-fit: contain; object-position: left center; margin-bottom: 16px; }
+.story-day { font-weight: 700; font-size: 15px; color: var(--teal); }
+.story h3 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(24px, 2.2vw, 32px); line-height: 1.1; letter-spacing: -.02em; }
+.story p { margin: 0; font-size: 17px; line-height: 1.5; color: var(--ink-2); }
+.story b { color: var(--ink); }
 
 /* split: a coin breaks into the till and the jar */
 .sec-split { background: var(--paper); padding-bottom: clamp(72px, 10vh, 120px); }
@@ -380,6 +423,12 @@ button { font: inherit; color: inherit; }
   .shop-body .launch-btn { grid-column: 1 / -1; width: 100%; }
   .street-scroll { overflow-x: auto; margin-inline: calc(var(--gut) * -1); padding-inline: var(--gut); scrollbar-width: none; }
   .street { width: 860px; }
+  .shops-head { flex-direction: column; align-items: flex-start; }
+  .strip-nav { display: none; }
+  .ex { width: 72vw; }
+  .story { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .story::before { display: none; }
+  .story img { height: 140px; }
   .sp-tag strong { font-size: 44px; }
   .sp-tag span { font-size: 14px; max-width: 12ch; }
   .sp-tag-l { top: 0; }

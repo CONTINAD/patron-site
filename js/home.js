@@ -85,15 +85,25 @@
 
   function print(shop) {
     const html = P.receiptHTML({ name: shop.name, ticker: P.tickerFor(shop.name) });
-    if (!hasGsap) { receipt.innerHTML = html; return; }
+    if (!hasGsap) { receipt.innerHTML = html; showMini(shop); return; }
     const feedIn = () => {
       receipt.innerHTML = html;
       gsap.fromTo(receipt, { yPercent: -101 }, { yPercent: 0, duration: 1.6, ease: 'steps(26)', delay: 0.1 });
     };
     if (receipt.innerHTML.trim()) gsap.to(receipt, { yPercent: -101, duration: 0.3, ease: 'power2.in', onComplete: feedIn });
     else feedIn();
-    if (!card.pin.hidden) gsap.fromTo(card.pin, { y: -40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.7, ease: 'bounce.out' });
+    showMini(shop);
+    if (!window.PatronMini && !card.pin.hidden) gsap.fromTo(card.pin, { y: -40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.7, ease: 'bounce.out' });
   }
+  // the shop itself pops up on the map, its sign painted from the name
+  let miniShop = null;
+  function showMini(shop) {
+    miniShop = shop;
+    if (!window.PatronMini) return;
+    card.map.classList.add('has-mini');
+    window.PatronMini.show({ name: shop.name, kind: shop.kind });
+  }
+  addEventListener('patron:mini-ready', () => { if (miniShop) showMini(miniShop); });
   const say = (t) => { msg.textContent = t || ''; };
 
   async function run(raw, sample) {
@@ -141,7 +151,7 @@
   });
 
   // first visit: print the sample when the section comes into view
-  setCard({ ...P.parseMapsLink(P.SAMPLES[0].url), address: P.SAMPLES[0].address, kind: P.SAMPLES[0].kind });
+  { const first = { ...P.parseMapsLink(P.SAMPLES[0].url), address: P.SAMPLES[0].address, kind: P.SAMPLES[0].kind }; setCard(first); showMini(first); }
   const pio = new IntersectionObserver(([e]) => {
     if (e.isIntersecting) { if (!printedOnce) run(null, P.SAMPLES[0]); pio.disconnect(); }
   }, { threshold: 0.35 });
@@ -229,6 +239,8 @@
       tr.classList.add('hit');
       requestAnimationFrame(() => requestAnimationFrame(() => tr.classList.remove('hit')));
     }
+    const exFee = document.querySelector(`.ex-btn[data-t="${s.ticker}"] [data-k="fees"]`);
+    if (exFee) exFee.textContent = P.usd(s.fees);
     const tag = tagsEl && tagsEl.querySelector(`[data-t="${s.ticker}"]`);
     if (tag) { tag.lastElementChild.textContent = P.usd(s.fees); tag.classList.remove('bump'); void tag.offsetWidth; tag.classList.add('bump'); }
     last.innerHTML = `${P.icon('receipt')}<span><b>${P.esc(s.name)}</b> just earned <em>${P.usd(fee)}</em></span>`;
@@ -239,6 +251,32 @@
     if (e.isIntersecting && !timer) { tick(); timer = setInterval(tick, 1700); }
     else if (!e.isIntersecting && timer) { clearInterval(timer); timer = null; }
   })).observe($('#board'));
+
+  // ---------- example shop strip ----------
+  const TINT = { ROSAS: '#ffe6d3', FADE: '#e3ecf7', NONNA: '#fff1d6', IRON: '#ebe7f1', KETTLE: '#f3e7da', OWL: '#fdeae6', PHO: '#fff1d8', SPOKE: '#e6f2ea', BLOOM: '#fde8ef', DOGEAR: '#efeadf', SUDS: '#e4f1fa', MANGO: '#ffead8' };
+  const strip = $('#strip');
+  strip.innerHTML = shops.map((s) => `
+    <li class="ex" style="--tint:${TINT[s.ticker] || 'var(--haze)'}">
+      <button type="button" class="ex-btn" data-t="${s.ticker}" aria-label="See the coin for ${P.esc(s.name)}">
+        <span class="ex-art"><img src="assets/3d/shop-${s.ticker.toLowerCase()}.webp" width="962" height="980" alt="" loading="lazy"></span>
+        <span class="ex-name">${P.esc(s.name)}</span>
+        <span class="ex-meta">${P.esc(s.kind)}, ${P.esc(s.city)}</span>
+        <span class="ex-row"><span class="ex-coin">$${s.ticker}</span><span class="ex-fees" data-k="fees">${P.usd(s.fees)}</span></span>
+      </button>
+    </li>`).join('');
+  strip.addEventListener('click', (e) => {
+    const b = e.target.closest('.ex-btn'); if (!b) return;
+    const s = shops.find((x) => x.ticker === b.dataset.t);
+    const sample = { url: `https://www.google.com/maps/place/${encodeURIComponent(s.name).replace(/%20/g, '+')}/@${s.lat},${s.lng},17z`, address: s.city, kind: s.kind };
+    samplesEl.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', 'false'));
+    const target = document.getElementById('preview');
+    printedOnce = true;
+    if (lenis) lenis.scrollTo(target, { offset: -40, duration: 1.1 }); else target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+    setTimeout(() => run(null, sample), reduce ? 0 : 650);
+  });
+  document.querySelectorAll('.strip-btn').forEach((b) => b.addEventListener('click', () => {
+    strip.scrollBy({ left: Number(b.dataset.dir) * strip.clientWidth * 0.8, behavior: reduce ? 'auto' : 'smooth' });
+  }));
 
   // ---------- claim teaser ----------
   $('#waiting-teaser').innerHTML = shops.filter((s) => !s.claimed).sort((a, b) => b.fees - a.fees).slice(0, 3).map((s) => `

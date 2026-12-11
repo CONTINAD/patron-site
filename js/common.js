@@ -51,6 +51,8 @@
     { name: 'Lucky Spoke Bikes', ticker: 'SPOKE', kind: 'Bike repair', city: 'Amsterdam', lat: 52.3676, lng: 4.9041, mcap: 47900, fees: 291.12, claimed: true, age: '22h' },
     { name: 'Bloom and Stem', ticker: 'BLOOM', kind: 'Florist', city: 'Toronto', lat: 43.6532, lng: -79.3832, mcap: 31250, fees: 188.4, claimed: false, age: '9h' },
     { name: 'Dog Ear Books', ticker: 'DOGEAR', kind: 'Bookshop', city: 'Edinburgh', lat: 55.9533, lng: -3.1883, mcap: 18900, fees: 96.55, claimed: false, age: '4h' },
+    { name: 'Suds Corner Laundry', ticker: 'SUDS', kind: 'Laundromat', city: 'Glasgow', lat: 55.8642, lng: -4.2518, mcap: 14200, fees: 61.9, claimed: false, age: '3h' },
+    { name: 'Mango Nail Bar', ticker: 'MANGO', kind: 'Nail salon', city: 'Lisbon', lat: 38.7139, lng: -9.1394, mcap: 9800, fees: 33.4, claimed: false, age: '1h' },
   ];
 
   const KIND_ICON = { 'Taco truck': 'utensils', Barber: 'scissors', Pizzeria: 'pizza', Gym: 'dumbbell', 'Café': 'coffee', Bakery: 'croissant', Restaurant: 'utensils', 'Bike repair': 'wrench', Florist: 'flower-2', Bookshop: 'book-open' };
